@@ -4,7 +4,7 @@
 [![Interactive Audio Demo](https://img.shields.io/badge/Interactive%20Demo-Listen%20%26%20Inspect-2E6F4E?style=flat-square)](https://aivietnam-aio-thaivo.github.io/training-free-audio-vision-alignment/)
 [![Models](https://img.shields.io/badge/Encoders-LAION--CLAP%20%2B%20CLIP%20ViT--B%2F32-1D5B9B?style=flat-square)](https://huggingface.co/laion/clap-htsat-unfused)
 
-**Author:** Thai Vo (`quocthaibanana@gmail.com`)  
+**Author:** Thai Vo (`thai.vo.250035@student.fulbright.edu.vn`)  
 **Date:** December 2026
 
 Can independently trained audio and visual foundation models—specifically **LAION-CLAP** (`laion/clap-htsat-unfused`) and **OpenAI CLIP** (`openai/clip-vit-base-patch32`)—be bridged with **zero neural training** and **zero paired audio–image data**, using closed-form linear algebra alone?
