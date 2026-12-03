@@ -1,0 +1,17 @@
+.krun/
+.tools/
+outputs/
+figures/
+report/
+pdf_preview/
+notebooks/
+data/
+__pycache__/
+*.pyc
+*.npy
+*.npz
+*.pt
+*.pth
+*.png
+*.pdf
+*.jpg

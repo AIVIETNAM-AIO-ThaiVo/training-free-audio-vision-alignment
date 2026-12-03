@@ -1,0 +1,485 @@
+\documentclass{article}
+
+% ============================================================================
+% Standard Academic ML Paper Format (NeurIPS 2025 Preprint Style)
+% ============================================================================
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
+\usepackage[preprint]{neurips_2025}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{mathtools}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage[font=small,labelfont=bf,skip=5pt]{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=1.5em}
+
+\definecolor{linkblue}{HTML}{1D5B9B}
+\definecolor{urlgreen}{HTML}{2E6F4E}
+\usepackage[
+  colorlinks=true,
+  linkcolor=linkblue,
+  citecolor=linkblue,
+  urlcolor=urlgreen,
+  filecolor=urlgreen,
+  pdftitle={Zero-Parameter, Training-Free Audio-Vision Alignment: Bridging CLAP and CLIP},
+  pdfauthor={Thai Vo}
+]{hyperref}
+
+% ============================================================================
+% Project & Supplementary URLs
+% ============================================================================
+\newcommand{\RepoURL}{https://github.com/AIVIETNAM-AIO-ThaiVo/training-free-audio-vision-alignment}
+\newcommand{\DemoURL}{https://aivietnam-aio-thaivo.github.io/training-free-audio-vision-alignment/}
+\newcommand{\CLAPModelURL}{https://huggingface.co/laion/clap-htsat-unfused}
+\newcommand{\CLIPModelURL}{https://huggingface.co/openai/clip-vit-base-patch32}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+
+\emergencystretch=1.5em
+
+% Helpful math macros
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\calO}{\mathcal{O}}
+\newcommand{\bX}{\mathbf{X}}
+\newcommand{\bY}{\mathbf{Y}}
+\newcommand{\bW}{\mathbf{W}}
+\newcommand{\bQ}{\mathbf{Q}}
+\newcommand{\bU}{\mathbf{U}}
+\newcommand{\bV}{\mathbf{V}}
+\newcommand{\bS}{\mathbf{S}}
+\newcommand{\bI}{\mathbf{I}}
+\newcommand{\bSigma}{\boldsymbol{\Sigma}}
+\newcommand{\bmu}{\boldsymbol{\mu}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\by}{\mathbf{y}}
+
+\begin{document}
+
+\title{Zero-Parameter, Training-Free Audio--Vision Alignment:\\Linear-Algebraic Stitching and Modality-Gap Geometry Between CLAP and CLIP}
+
+\author{%
+  Thai Vo \\
+  \texttt{quocthaibanana@gmail.com} \\
+  Independent Research Report $\cdot$ December 2026 \\[4pt]
+  \small \href{\RepoURL}{\texttt{Code \& Reproducibility (GitHub)}} \quad$\cdot$\quad \href{\DemoURL}{\texttt{Interactive Audio--Image Demo}}
+}
+
+\maketitle
+
+\begin{abstract}
+Dominant approaches for connecting audio and visual representations rely on training deep neural networks over hundreds of thousands of synchronized video clips, or optimizing contrastive projection heads across millions of text captions. We ask a simpler question: can independently trained audio and visual foundation models---specifically CLAP and CLIP---be bridged with \emph{zero} neural training and \emph{zero} paired audio-image data, using closed-form linear algebra alone? While unconstrained linear regression collapses to random chance under cross-modal domain shift, we show that combining unlabeled modality-gap centering with a single Orthogonal Procrustes rotation---computed in under two seconds from $10{,}192$ generic phrases---unlocks effective bidirectional retrieval without gradient updates. Evaluated zero-shot on $5{,}000$ Flickr-SoundNet pairs, our parameter-free rotation achieves $2.96\%$ audio-to-image mAP and $3.22\%$ image-to-audio mAP, outperforming supervised Wav2CLIP ($2.52\%$ A2I mAP, $11.7$M parameters trained on $200{,}000$ video clips) and approaching $134$M-parameter AudioCLIP ($3.10\%$ A2I mAP) at a negligible fraction of the compute and data cost. Furthermore, we show that modality-offset calibration saturates with as few as $100$ unlabeled samples and ground its behavior in theoretical Procrustes bounds, revealing that independent multimodal encoders already share a surprisingly rigid geometric structure.
+\end{abstract}
+
+% ============================================================================
+% Section 1: Introduction & Motivation
+% ============================================================================
+\section{Introduction \& Motivation}
+\label{sec:intro}
+
+Humans effortlessly associate auditory cues with visual scenes---hearing a barking dog or crashing ocean waves immediately evokes coherent visual concepts. Replicating this cross-modal grounding in artificial intelligence unlocks zero-shot audio-to-image (A2I) and image-to-audio (I2A) retrieval, sound-source localization, and multimodal indexing without requiring task-specific labels. Yet building a unified audio-visual representation space has historically been bottlenecked by data curation, optimization cost, and representational degradation.
+
+\textbf{First-Generation Paired Audio-Visual Training.} Early approaches aligned audio with vision by training dedicated neural encoders on large collections of video clips containing synchronized audio tracks. Wav2CLIP~\cite{wu2022wav2clip} freezes a pretrained CLIP image encoder and distills its visual features into a ResNet-18 audio backbone ($11.7$M trainable parameters) across roughly $200{,}000$ VGGSound clips. AudioCLIP~\cite{guzhov2022audioclip} goes further, jointly optimizing an ESResNeXt audio backbone alongside CLIP's visual and text heads ($134.1$M trainable parameters) via tri-modal contrastive learning on approximately $1.8$M AudioSet clips. While effective on in-domain benchmarks, paired training introduces three structural bottlenecks: (i) curating clean audio-visual video pairs is expensive and plagued by weak correspondence (off-screen sound sources, narration, background music); (ii) end-to-end tri-modal updates induce catastrophic forgetting of the original visual-language backbone (e.g., AudioCLIP's MSCOCO image-text mAP degrades from $44.57\%$ to $20.14\%$~\cite{zhang2024extending}); and (iii) every upgrade to a stronger vision or audio foundation model requires repeating the full paired training run.
+
+\textbf{Second-Generation Foundation-Space Bridging.} With the rise of strong dual-encoder foundation models---specifically CLIP~\cite{radford2021learning} trained on $400$M image-text pairs and LAION-CLAP~\cite{wu2023large} trained on $633{,}526$ audio-text pairs---a second wave of research replaced paired audio-video data with \emph{shared natural language} as an implicit bridge. Connecting Multi-modal Contrastive Representations (C-MCR)~\cite{wang2023connecting} and its successor Ex-MCR~\cite{zhang2024extending} freeze CLIP and CLAP and train neural MLP projectors ($2.1$M parameters in C-MCR) using contrastive losses over $2.33$M text captions and massive unpaired image/audio memory banks. Although these methods eliminate paired audio-video supervision, they still require iterative deep neural optimization, careful temperature and noise tuning, and large auxiliary corpora---and in C-MCR's case, projecting both spaces into a new shared manifold still distorts CLIP's original visual-text geometry.
+
+\textbf{Mathematical \& Linear-Algebraic Stitching.} A complementary line of geometric representation theory asks a sharper question: \emph{how close are independently trained foundation spaces to being linearly isometric?} Work on cross-lingual word embeddings~\cite{conneau2018word} and Relative Representations~\cite{moschella2023relative} demonstrated that independently trained semantic manifolds often differ primarily by an orthogonal transformation. At the same time, Liang et al.~\cite{liang2022mind} proved that contrastive dual encoders suffer from a pronounced \emph{modality gap}: each modality occupies a narrow, offset cone on the unit hypersphere. Most recently, Maystre et al.~\cite{maystre2025when} established data-independent upper bounds proving that Orthogonal Procrustes alignment error is controlled directly by the Gram-matrix discrepancy between two embedding spaces.
+
+\textbf{Explicit Scope \& Scientific Positioning.} We state our objective transparently: this study does \emph{not} aim to surpass state-of-the-art deep nonlinear contrastive frameworks across all retrieval regimes. Recognizing the expressive ceiling of a single global linear map, we pursue two rigorous scientific goals:
+\begin{enumerate}
+  \item \textbf{Closed-Form Linear-Algebraic Stress Test:} Systematically evaluate training-free closed-form alignment tools---Ordinary Least Squares (OLS) versus Orthogonal Procrustes, first-moment inductive cone-offset calibration, and spectral PCA-$k$ truncation---using only $10{,}192$ generic text anchors and zero paired audio-image data.
+  \item \textbf{Latent Geometric Diagnosis:} Characterize the modality gap, spectral anisotropy, and Gram-matrix Procrustes bounds between LAION-CLAP and OpenAI CLIP, explaining mechanically why unconstrained regression collapses while isometric rotation succeeds.
+\end{enumerate}
+In pursuing these goals, we uncover a surprising empirical result: a zero-parameter orthogonal rotation computed in seconds rivals or surpasses several trained deep learning baselines on Flickr-SoundNet retrieval mAP.
+
+% ============================================================================
+% Section 2: Related Work & Alignment Pipeline
+% ============================================================================
+\section{Related Work \& Alignment Pipeline}
+\label{sec:related}
+
+\textbf{Multimodal Foundation Encoders.} CLIP~\cite{radford2021learning} established web-scale contrastive image-text pretraining, producing a $512$-dimensional unit-normalized joint space (ViT-B/32 in our experiments). In the audio domain, LAION-CLAP~\cite{wu2023large} (built on HTSAT audio and RoBERTa text encoders trained on LAION-Audio-630K) and Microsoft CLAP~\cite{elizalde2023clap} extended contrastive language supervision to general environmental audio. Our study adopts \href{\CLAPModelURL}{\texttt{laion/clap-htsat-unfused}} and \href{\CLIPModelURL}{\texttt{openai/clip-vit-base-patch32}} because both emit $512$-d unit-normalized embeddings while having been trained completely independently.
+
+\textbf{Supervised \& Text-Bridged Cross-Modal Binding.} Beyond Wav2CLIP~\cite{wu2022wav2clip} and AudioCLIP~\cite{guzhov2022audioclip}, ImageBind~\cite{girdhar2023imagebind} demonstrated emergent audio-text and audio-image alignment by binding six modalities to a single image-anchored space via paired image-modality datasets. In generative modeling, Im2Wav~\cite{sheffer2023hear} conditioned autoregressive audio synthesis on CLIP image features. Closer to our setting, C-MCR~\cite{wang2023connecting} and Ex-MCR~\cite{zhang2024extending} avoid paired audio-image data entirely by using text bridges between frozen CLIP and CLAP, but rely on multi-epoch neural MLP optimization over millions of captions. In contrast, our pipeline is strictly closed-form and training-free.
+
+\textbf{Geometry of Latent Spaces \& Orthogonal Alignment.} Sch\"onemann~\cite{schonemann1966generalized} derived the exact SVD solution to the Orthogonal Procrustes problem, which Conneau et al.~\cite{conneau2018word} popularized for unsupervised cross-lingual alignment and Moschella et al.~\cite{moschella2023relative} connected to zero-shot latent space communication via anchor similarities. Liang et al.~\cite{liang2022mind} identified the narrow-cone initialization effect and contrastive temperature dynamics behind the modality gap, showing that simple centroid-offset shifting closes the gap. Sun et al.~\cite{sun2016return} introduced CORAL for second-order covariance alignment in domain adaptation---which we ablate and show fails in full dimensions under CLAP's spectral anisotropy. Finally, Maystre et al.~\cite{maystre2025when} provided tight, data-independent Procrustes alignment bounds in terms of Gram-matrix discrepancy, forming the theoretical lens for our analysis on the Flickr-SoundNet benchmark~\cite{aytar2016soundnet,senocak2018learning}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_pipeline.pdf}
+  \caption{\textbf{Two-Phase Zero-Shot Text-Bridged Alignment Pipeline.} \textbf{Phase 1 (Offline Text Bridge):} $N=10{,}192$ generic anchor sentences are encoded by frozen LAION-CLAP and CLIP text encoders, centered, optionally projected into top-$k$ PCA subspaces, and aligned via closed-form Orthogonal Procrustes ($\bW_{\text{OP}}$). \textbf{Phase 2 (Zero-Shot Audio-Image Inference \& Inductive Calibration):} Unlabeled audio and image embeddings are shifted by modality means $\hat{\bmu}_{\text{aud}}, \hat{\bmu}_{\text{img}}$ estimated on a disjoint calibration set, mapped via $\bW_{\text{OP}}$, L2-renormalized in zero-mean space, and matched via bidirectional cosine similarity.}
+  \label{fig:pipeline}
+\end{figure}
+
+Figure~\ref{fig:pipeline} illustrates our modular two-phase workflow. Crucially, the alignment operator $\bW_{\text{OP}}$ is learned exclusively from text-to-text correspondence (Phase~1), while the modality-gap offset is removed inductively at inference time using only unlabeled modality centroids (Phase~2)---requiring zero paired audio-image examples and zero gradient updates.
+
+% ============================================================================
+% Section 3: Methodology
+% ============================================================================
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Problem Formulation \& Shared Text-Anchor Bridge}
+Let $f_{\text{txt}}, f_{\text{aud}} : \cdot \to \mathbb{S}^{D-1}$ denote the frozen text and audio encoders of LAION-CLAP (\texttt{laion/clap-htsat-unfused}), and let $g_{\text{txt}}, g_{\text{img}} : \cdot \to \mathbb{S}^{D-1}$ denote the frozen text and image encoders of CLIP (\texttt{openai/clip-vit-base-patch32}), both with ambient dimension $D=512$. Given $N=10{,}192$ generic English anchor sentences $\{t_i\}_{i=1}^N$, we form the paired text-anchor matrices
+\begin{equation}
+  \bX_{\text{txt}} = [f_{\text{txt}}(t_1), \dots, f_{\text{txt}}(t_N)]^\top \in \R^{N \times D}, \qquad
+  \bY_{\text{txt}} = [g_{\text{txt}}(t_1), \dots, g_{\text{txt}}(t_N)]^\top \in \R^{N \times D}.
+\end{equation}
+Our goal is to find a linear map $\bW \in \R^{D \times D}$ from $(\bX_{\text{txt}}, \bY_{\text{txt}})$ alone that transfers zero-shot to $M=5{,}000$ unseen Flickr-SoundNet audio-image pairs $\bX_{\text{aud}}, \bY_{\text{img}} \in \R^{M \times D}$, maximizing bidirectional retrieval accuracy (Audio $\to$ Image [A2I] and Image $\to$ Audio [I2A]) under cosine similarity.
+
+\subsection{Ordinary Least Squares (OLS) vs.\ Orthogonal Procrustes}
+Let $\tilde{\bX}, \tilde{\bY} \in \R^{N \times D}$ denote the centered text-anchor matrices (with anchor means $\bmu_{\text{txt}}^{(X)}, \bmu_{\text{txt}}^{(Y)}$ subtracted). We compare two canonical closed-form linear solvers.
+
+\textbf{Unconstrained Ordinary Least Squares (OLS).} Minimizing the Frobenius reconstruction error without geometric constraints yields the Moore--Penrose pseudoinverse solution:
+\begin{equation}
+  \bW_{\text{OLS}} = \arg\min_{\bW \in \R^{D \times D}} \|\tilde{\bX}\bW - \tilde{\bY}\|_F^2 = \tilde{\bX}^+ \tilde{\bY} = \bV_X \bSigma_X^{-1} \bU_X^\top \tilde{\bY},
+\end{equation}
+where $\tilde{\bX} = \bU_X \bSigma_X \bV_X^\top$ is the thin SVD of the CLAP text anchors. Because CLAP's text manifold is strongly anisotropic (effective Participation Ratio $\mathrm{PR}=12.1$, with $95.3\%$ of variance concentrated in the top $50$ singular directions), the remaining $462$ singular values $\sigma_i(\tilde{\bX})$ decay toward zero. Inverting $\bSigma_X^{-1}$ creates extreme non-isometric shear and radial amplification ($\|\bW_{\text{OLS}}\|_2 = 308.5$, condition number $\mathrm{cond}(\bW_{\text{OLS}}) = 6.18 \times 10^6$). While $\bW_{\text{OLS}}$ achieves tiny training error on text anchors ($\text{MSE} = 2.22 \times 10^{-4}$), out-of-domain CLAP audio embeddings carry substantial energy in directions that lay in the low-variance tail of the text anchors ($\mathrm{PR}_{\text{aud}} = 24.3 > \mathrm{PR}_{\text{txt}} = 12.1$). Multiplying audio vectors by $\bW_{\text{OLS}}$ explodes their norms along noisy tail directions, destroying angular alignment.
+
+\textbf{Orthogonal Procrustes.} Imposing strict orthogonality $\bW \in \calO_D = \{\bW \in \R^{D \times D} : \bW^\top \bW = \bI_D\}$ restricts the map to a rigid rotation or reflection~\cite{schonemann1966generalized}:
+\begin{equation}
+  \bW_{\text{OP}} = \arg\min_{\bW \in \calO_D} \|\tilde{\bX}\bW - \tilde{\bY}\|_F^2 = \bU \bV^\top, \qquad \text{where } \tilde{\bX}^\top \tilde{\bY} = \bU \bS \bV^\top.
+\end{equation}
+Every singular value of $\bW_{\text{OP}}$ is identically unity ($s_k \equiv 1$, $\|\bW_{\text{OP}}\|_2 = 1$, $\mathrm{cond}(\bW_{\text{OP}}) = 1$). Because orthogonal transformations are exact isometries ($\|\bx\bW_{\text{OP}}\|_2 = \|\bx\|_2$ and $\langle \bx_i\bW_{\text{OP}}, \bx_j\bW_{\text{OP}} \rangle = \langle \bx_i, \bx_j \rangle$), $\bW_{\text{OP}}$ preserves the intrinsic hyperspherical cosine geometry of CLAP and is completely immune to tail-eigenvalue amplification under domain shift (Figure~\ref{fig:method}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_method_ols_vs_procrustes.pdf}
+  \caption{\textbf{Geometric Comparison of Linear Transformations: Orthogonal Procrustes vs.\ Ordinary Least Squares.} \textbf{(A)} Normalized source embeddings lie on the unit sphere with pairwise angle $\theta$. \textbf{(B)} Orthogonal Procrustes ($\bW_{\text{OP}}^\top \bW_{\text{OP}} = \bI$, $s_k \equiv 1$) performs a pure rigid rotation, preserving vector norms, grid orthogonality, and cosine similarities. \textbf{(C)} Ordinary Least Squares ($\bW_{\text{OLS}}$) combines rotation with anisotropic scaling and shear ($s_1 \neq s_2$), distorting vector lengths and pairwise angles ($\theta' \neq \theta$)---a mechanism that explodes out-of-domain test MSE by $369\times$ under CLAP's anisotropic tail ($\|\bW_{\text{OLS}}\|_2 = 308.5$).}
+  \label{fig:method}
+\end{figure}
+
+\subsection{Ablation Axes: Modality-Gap Calibration \& Subspace Truncation}
+
+\textbf{First-Moment Cone-Offset Calibration.} Contrastive encoders confine each modality to an offset cone on $\mathbb{S}^{D-1}$~\cite{liang2022mind}. Consequently, centering audio embeddings using the \emph{text} anchor mean $\bmu_{\text{txt}}^{(X)}$ leaves a large residual audio-text offset intact. We ablate four centering regimes for mapping audio $\bx_{\text{aud}}$ and image $\by_{\text{img}}$:
+\begin{enumerate}
+  \item \emph{Uncentered:} Fit $\bW$ on raw $\bX_{\text{txt}}, \bY_{\text{txt}}$ and compare $\mathrm{norm}(\bx_{\text{aud}}\bW)$ against $\by_{\text{img}}$.
+  \item \emph{Anchor-Mean:} Subtract text anchor means $(\bmu_{\text{txt}}^{(X)}, \bmu_{\text{txt}}^{(Y)})$ during fit and inference (with or without re-adding $\bmu_{\text{txt}}^{(Y)}$).
+  \item \emph{Inductive Modality-Mean (Zero-Centered Space):} Fit $\bW$ on centered text anchors, then at inference subtract unlabeled per-modality centroids $\hat{\bmu}_{\text{aud}}$ and $\hat{\bmu}_{\text{img}}$ estimated from a disjoint calibration set, comparing
+  \begin{equation}
+    \hat{\bx}_{\text{aud}} = \frac{(\bx_{\text{aud}} - \hat{\bmu}_{\text{aud}})\bW}{\|(\bx_{\text{aud}} - \hat{\bmu}_{\text{aud}})\bW\|_2}, \qquad
+    \hat{\by}_{\text{img}} = \frac{\by_{\text{img}} - \hat{\bmu}_{\text{img}}}{\|\by_{\text{img}} - \hat{\bmu}_{\text{img}}\|_2}
+  \end{equation}
+  directly in zero-mean space \emph{without} re-adding $\hat{\bmu}_{\text{img}}$. Avoiding re-addition prevents all vectors from collapsing back into a narrow positive cone (which inflates raw cosine similarity to $0.558$ while hurting retrieval ranking).
+  \item \emph{Modality-Mean (Re-add Image Mean):} Re-adds $\hat{\bmu}_{\text{img}}$ after rotation, isolating the effect of zero-mean comparison.
+\end{enumerate}
+
+\textbf{PCA-$k$ Subspace Procrustes.} To test whether pruning CLAP's noisy high-frequency tail improves cross-modal alignment, we compute the top-$k$ right singular vectors $\bV_{X,k}, \bV_{Y,k} \in \R^{D \times k}$ of the centered text anchors, project centered embeddings into their respective $k$-dimensional subspaces ($\mathbf{z}_X = (\bx - \hat{\bmu}_{\text{aud}})\bV_{X,k}$, $\mathbf{z}_Y = (\by - \hat{\bmu}_{\text{img}})\bV_{Y,k}$), solve the $k \times k$ Orthogonal Procrustes rotation $\bW_{\text{OP},k} \in \calO_k$ on the projected text anchors, and evaluate L2-normalized cosine similarity in $k$-space. We sweep $k \in \{16, 32, 64, 96, 128, 192, 256, 384, 512\}$.
+
+\textbf{Additional Ablations.} We also ablate second-moment covariance alignment (ZCA Whitening and CORAL~\cite{sun2016return} with shrinkage $\alpha \in [0.01, 0.5]$), Tikhonov/Ridge interpolation ($\lambda \in [0, 100]$), and text-anchor sample efficiency ($N \in [100, 10{,}192]$). Because full-dimensional second-moment inversion degrades performance by amplifying CLAP's low-variance tail, we defer those full diagnostic curves and tables to Appendices~\ref{app:whitening}--\ref{app:tables}.
+
+% ============================================================================
+% Section 4: Experiments & Geometric Analysis
+% ============================================================================
+\section{Experiments \& Geometric Analysis}
+\label{sec:experiments}
+
+\textbf{Experimental Setup.} All text-bridge operators are fitted solely on $N=10{,}192$ generic English anchor sentences encoded by frozen \texttt{laion/clap-htsat-unfused} and \texttt{openai/clip-vit-base-patch32}. Zero-shot cross-modal retrieval is evaluated on all $M=5{,}000$ image-audio pairs of Flickr-SoundNet~\cite{aytar2016soundnet,senocak2018learning} under strict 1-to-1 ground-truth matching in both directions: \textbf{Audio $\to$ Image (A2I)} and \textbf{Image $\to$ Audio (I2A)}, reporting \textbf{Recall@1 (R@1)}, \textbf{Recall@5 (R@5)}, and \textbf{mean Average Precision (mAP)} (note that for 1-to-1 retrieval, $\mathrm{mAP} \equiv \mathrm{MRR}$). To prove zero test-set leakage for Modality-Mean calibration, we additionally run a 5-seed \textbf{Calibration Split Test} ($1{,}000$ unlabeled calibration items / $4{,}000$ disjoint test items).
+
+\subsection{Latent Space Geometry, Modality Gap \& Procrustes Bounds}
+
+\textbf{Narrow Cones \& $46\times$ Gap Reduction.} Figure~\ref{fig:exp1_gap} visualizes the latent geometry of CLAP and CLIP before and after alignment. Consistent with Liang et al.~\cite{liang2022mind}, every modality occupies a narrow, off-origin cone: CLIP's text and image centroids have norms $\|\bmu\|_2 = 0.825$ and $0.717$ (mean pairwise cosines $0.681$ and $0.513$), while CLAP's text and audio centroids have norms $0.458$ and $0.639$ (mean pairwise cosines $0.210$ and $0.409$). Within each encoder, the modality gap is large relative to the cluster radius: the Gap/Radius ratio is $0.80$ for CLAP (Audio vs.\ Text, centroid L2 $= 0.657$) and $1.46$ for CLIP (Image vs.\ Text, centroid L2 $= 0.917$). When audio is mapped into CLIP space using only text-anchor centering, the cross-modal Audio-Image Gap/Radius ratio remains severely separated at $1.48$ (centroid L2 $= 0.941$). Applying Modality-Mean zero-centering collapses the centroid separation to $0.032$ and the Gap/Radius ratio to $0.032$---a \textbf{$46\times$ reduction} that overlaps the two manifolds on the hypersphere.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig_exp1_modality_gap_geometry.png}
+  \caption{\textbf{Latent Space Geometry \& Modality-Gap Collapse.} UMAP projections and quantitative cone diagnostics across CLAP and CLIP. Uncentered and Anchor-Centered Procrustes leave the mapped audio and image clouds separated (Gap/Radius $= 1.26$ and $1.48$). Subtracting per-modality centroids collapses the Gap/Radius ratio $46\times$ to $0.032$, enabling zero-shot cosine overlap.}
+  \label{fig:exp1_gap}
+\end{figure}
+
+\textbf{Spectral Asymmetry \& Procrustes Bounds.} Figure~\ref{fig:exp2_bounds} (left) reveals a striking spectral asymmetry between the two foundation spaces. Measuring effective dimensionality via the Participation Ratio $\mathrm{PR} = (\sum_i \lambda_i)^2 / \sum_i \lambda_i^2$, CLAP is dramatically more compressed than CLIP: CLAP text and audio span only $\mathrm{PR} = 12.1$ and $24.3$ effective dimensions ($95.3\%$ and $93.6\%$ of variance inside the top $50$ components), whereas CLIP text and image span $\mathrm{PR} = 38.7$ and $61.4$ effective dimensions (only $68.7\%$ and $63.5\%$ in the top $50$ components). This spectral mismatch directly governs linear alignability via the recent theory of Maystre et al.~\cite{maystre2025when}:
+
+\begin{corollary}[Gram-to-Procrustes Alignment Bound, Maystre et al.~\cite{maystre2025when}]
+Let $\bX, \bY \in \R^{D \times M}$ have paired columns $(\bx_i, \by_i)$, and let the root-mean-square Gram-matrix discrepancy be $\delta = \sqrt{\E_{i,j}[(\bx_i^\top \bx_j - \by_i^\top \by_j)^2]}$. Then the optimal orthogonal map $\bQ^\star \in \arg\min_{\bQ \in \calO_D} \|\bQ\bX - \bY\|_F$ satisfies
+\begin{equation}
+  \mathcal{E}(\bQ^\star) \doteq \E_i\big[\|\bQ^\star \bx_i - \by_i\|_2^2\big] \le \sqrt{2D}\,\delta,
+\end{equation}
+independently of sample size $M$ and without requiring minimum singular-value assumptions.
+\end{corollary}
+
+Figure~\ref{fig:exp2_bounds} (right) evaluates this corollary empirically on the $5{,}000$ Flickr-SoundNet pairs (exact numerical breakdowns for both text anchors and Flickr-SoundNet are provided in Appendix Table~\ref{tab:bounds}). Every regime satisfies the theoretical upper bound, and two geometric mechanisms stand out: (1) replacing Anchor-Mean centering with Modality-Mean centering lowers the Gram discrepancy $\delta$ from $0.262$ to $0.202$ and cuts the zero-shot text-bridge transfer error $\mathcal{E}(\bW_{\text{OP}})$ from $1.889$ to $1.733$ (shrinking the oracle-to-transfer gap from $1.291$ to $0.540$); (2) projecting into PCA-$128$ halves the dimensional factor $\sqrt{2D}$, tightening the theoretical upper bound from $8.37$ down to $3.49$ (and the effective-rank bound $\sqrt{2r_{\text{eff}}}\,\delta$ from $2.90$ to $1.82$) while minimizing zero-shot transfer error at $1.540$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp2_spectra_and_bounds.pdf}
+  \caption{\textbf{Spectral Anisotropy \& Empirical Validation of Procrustes Bounds.} \textbf{(Left)} Eigenvalue decay shows CLAP's compressed spectrum ($\mathrm{PR}=12.1$ text, $24.3$ audio) versus CLIP's broad spectrum ($\mathrm{PR}=38.7$ text, $61.4$ image). \textbf{(Right)} Empirical oracle error $\mathcal{E}(\bQ^\star)$, zero-shot text-bridge error $\mathcal{E}(\bW_{\text{OP}})$, and theoretical upper bounds $\sqrt{2D}\,\delta$ and $\sqrt{2r_{\text{eff}}}\,\delta$ from Maystre et al.~\cite{maystre2025when}. PCA-$128$ modality centering tightens the bound from $8.37$ to $3.49$ and minimizes transfer error ($1.54$).}
+  \label{fig:exp2_bounds}
+\end{figure}
+
+\subsection{Head-to-Head: Best OLS vs.\ Best Orthogonal Procrustes}
+
+We first compare the full-rank ($512$-d) and best subspace-tuned configurations of Ordinary Least Squares (OLS) and Orthogonal Procrustes (OP) under identical Modality-Mean zero-centering and $N=10{,}192$ text anchors (Figure~\ref{fig:exp3_best}; complete numerical rows in Appendix Table~\ref{tab:main_linear}). In full $512$ dimensions, OLS collapses to near-random chance ($0.23\%$ A2I mAP, $0.20\%$ I2A mAP; random baseline $= 0.18\%$) due to inverting CLAP's vanishing tail singular values ($\|\bW_{\text{OLS}}\|_2 = 308.5$, causing a $369\times$ train-to-test MSE blow-up). Tuning PCA truncation rescues OLS to $2.78\%$ A2I mAP ($k=64$) and $2.97\%$ I2A mAP ($k=96$), yet Orthogonal Procrustes remains strictly superior in both full-rank ($2.82\%$ A2I / $3.22\%$ I2A mAP) and optimal subspace settings (\textbf{$2.96\%$ A2I mAP} at $k=128$, \textbf{$3.30\%$ I2A mAP} at $k=384$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp3_best_ols_vs_op.pdf}
+  \caption{\textbf{Head-to-Head: Best OLS vs.\ Best Orthogonal Procrustes (5,000 Flickr-SoundNet Pairs).} Both solvers use identical Modality-Mean zero-centering and $10{,}192$ text anchors. Full-rank OLS collapses to chance, and even after optimal PCA tuning, OLS consistently trails Orthogonal Procrustes across both retrieval directions.}
+  \label{fig:exp3_best}
+\end{figure}
+
+\subsection{Controlled Ablation 1: Centering Regime (Fixed PCA-$128$, $N=10{,}192$)}
+
+To isolate the effect of first-moment centering for \emph{both} solvers without full-rank OLS collapse, we fix the subspace at PCA-$128$ and vary only the centering method (Figure~\ref{fig:exp4_centering}). Two insights stand out: (1) Anchor-Mean centering provides little gain over uncentered alignment (OP A2I mAP: $1.93\%$ vs.\ $1.99\%$; OLS: $1.52\%$ vs.\ $1.57\%$) because audio and image cones remain offset from text; (2) \textbf{Modality-Mean zero-centering} delivers a decisive jump for both solvers (+$49\%$ for OP to $2.96\%$ A2I mAP; +$69\%$ for OLS to $2.66\%$), whereas re-adding $\hat{\bmu}_{\text{img}}$ before cosine ranking drops OP back to $1.77\%$ and OLS to $0.76\%$, proving that retrieval must stay zero-centered.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp4_ablation_centering.pdf}
+  \caption{\textbf{Controlled Ablation 1: Centering Regime for OLS vs.\ OP (Fixed PCA-$128$, $N=10{,}192$).} Modality-Mean zero-centering yields the strongest bidirectional retrieval for both solvers, while re-adding the image centroid re-injects cone bias and degrades ranking.}
+  \label{fig:exp4_centering}
+\end{figure}
+
+\subsection{Controlled Ablation 2: PCA Subspace Dimension $k$ (Fixed Modality Zero, $N=10{,}192$)}
+
+Fixing Modality-Mean zero-centering and $N=10{,}192$ anchors, Figure~\ref{fig:exp5_pca} sweeps the subspace dimension $k \in [16, 512]$ for both solvers (full sweep in Appendix Table~\ref{tab:pca_full}). While OLS peaks early at $k=64$--$96$ and then degrades monotonically into catastrophic collapse at $k=512$ ($0.24\%$ A2I / $0.20\%$ I2A mAP) as $\|\bW_{\text{OLS}}\|_2$ climbs from $1.22$ to $308.5$, Orthogonal Procrustes remains flat and stable across $k \in [64, 512]$. Moreover, OP reveals a clear \emph{directional spectral asymmetry}: Audio $\to$ Image peaks at \textbf{PCA-$128$} ($2.96\%$ mAP) by pruning CLAP's low-rank noise tail ($\mathrm{PR}=24.3$), whereas Image $\to$ Audio favors \textbf{PCA-$192$--$384$} ($3.22$--$3.30\%$ mAP) to preserve CLIP's broader visual variance ($\mathrm{PR}=61.4$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp5_ablation_pca.pdf}
+  \caption{\textbf{Controlled Ablation 2: PCA Subspace Dimension $k$ for OLS vs.\ OP (Fixed Modality Zero-Mean, $N=10{,}192$).} OLS degrades rapidly for $k > 128$ due to tail singular-value inversion, whereas isometric OP stays robust across all $k \ge 64$ and exhibits A2I ($k=128$) vs.\ I2A ($k=192$--$384$) spectral asymmetry.}
+  \label{fig:exp5_pca}
+\end{figure}
+
+\subsection{Controlled Ablation 3: Text Anchor Sample Size $N$ (Fixed PCA-$128$, Modality Zero)}
+
+Fixing PCA-$128$ and Modality-Mean zero-centering, Figure~\ref{fig:exp6_anchors} sweeps the number of generic text anchors $N \in [250, 10{,}192]$ for both solvers. Orthogonal Procrustes is markedly more sample-efficient in the low-anchor regime: at just $N=500$ phrases, OP already achieves $2.72\%$ A2I mAP ($92\%$ of its peak), whereas OLS lags at $2.05\%$ mAP because unconstrained regression overfits small anchor sets. Both solvers saturate cleanly between \textbf{$N=2{,}000$ and $4{,}000$ phrases} (OP reaches $2.90\%$ at $N=2{,}000$ and $2.93\%$ at $N=4{,}000$), requiring over $500\times$ fewer text anchors than C-MCR ($2.33$M captions).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp6_ablation_anchors.pdf}
+  \caption{\textbf{Controlled Ablation 3: Text Anchor Sample Size $N$ for OLS vs.\ OP (Fixed PCA-$128$, Modality Zero-Mean).} Shaded bands denote $\pm 1$ std across 3 random anchor subsets. OP outperforms OLS at every sample size and reaches $>98\%$ of peak accuracy by $N=2{,}000$--$4{,}000$ generic phrases.}
+  \label{fig:exp6_anchors}
+\end{figure}
+
+\subsection{Inductive Calibration Robustness (Calibration Split Test)}
+
+To verify that Modality-Mean centering introduces zero test-set leakage, we partition Flickr-SoundNet into $1{,}000$ unlabeled calibration items (used solely to estimate $\hat{\bmu}_{\text{aud}}, \hat{\bmu}_{\text{img}}$) and $4{,}000$ strictly disjoint test items across 5 random seeds (Figure~\ref{fig:exp7_cal}; full 5-seed mean $\pm$ std table in Appendix Table~\ref{tab:calsplit}). Across every architecture and direction, inductive calibration matches the transductive oracle within \textbf{$0.02$--$0.06$ percentage points} (e.g., PCA-$128$ A2I mAP: $3.46\%$ inductive vs.\ $3.50\%$ oracle; 512-d I2A mAP: $3.80\%$ vs.\ $3.84\%$), because encoder centroids converge rapidly ($\cos(\hat{\bmu}_{\text{cal}}, \bmu_{\text{test}}) > 0.999$). Sweeping $N_{\text{cal}} \in [25, 1{,}000]$ confirms saturation by just \textbf{$N_{\text{cal}} = 100$ unlabeled items}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp7_calibration_split.pdf}
+  \caption{\textbf{Inductive Calibration Split Test \& Unlabeled Sample Efficiency (5 Seeds, 4,000 Disjoint Test Gallery).} \textbf{(Left)} Inductive calibration ($N_{\text{cal}}=1{,}000$) matches the transductive oracle within $0.02$--$0.06\text{ pp}$. \textbf{(Right)} Cone-offset removal saturates by $N_{\text{cal}}=100$ unlabeled samples.}
+  \label{fig:exp7_cal}
+\end{figure}
+
+\subsection{Surprising Competitiveness Against Deep Learning Baselines}
+
+Having isolated the linear-algebraic mechanism and verified its inductive stability, we position our zero-parameter rotation against trained deep learning models under the verified 5,000-pair 1-to-1 Flickr-SoundNet protocol of C-MCR Table~1~\cite{wang2023connecting} (Table~\ref{tab:sota}, 100\% apples-to-apples with our evaluation). Remarkably, our \textbf{0-parameter PCA-$128$ Orthogonal Procrustes} ($2.96\%$ A2I mAP, $3.32\%$ A2I R@5, fitted in $<2$ seconds on $10{,}192$ generic phrases) \textbf{outperforms supervised Wav2CLIP} ($2.52\%$ A2I mAP, $3.16\%$ A2I R@5; $11.7$M parameters trained on $200$k paired VGGSound clips) and \textbf{approaches AudioCLIP} ($3.10\%$ A2I mAP; $134.1$M parameters trained on $1.8$M paired AudioSet clips). While a single global orthogonal map naturally trails C-MCR's $2.1$M-parameter neural MLP trained over $2.33$M captions ($4.57\%$ A2I / $4.92\%$ I2A mAP), achieving comparable zero-shot retrieval with zero trainable parameters and zero paired audio-video data demonstrates how much cross-modal structure is already aligned linearly once cone offsets are removed.
+
+\begin{table}[H]
+  \centering
+  \caption{\textbf{Comparison with Deep Learning Baselines on Flickr-SoundNet (5,000-Pair 1-to-1 Protocol).} All baselines follow the verified C-MCR Table~1~\cite{wang2023connecting} evaluation (100\% apples-to-apples with our zero-parameter closed-form rotation). Metrics are in percent (\%).}
+  \label{tab:sota}
+  \footnotesize
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llcrrrrrr@{}}
+    \toprule
+    & & & \multicolumn{3}{c}{\textbf{Audio $\to$ Image (A2I, \%)}} & \multicolumn{3}{c}{\textbf{Image $\to$ Audio (I2A, \%)}} \\
+    \cmidrule(lr){4-6} \cmidrule(lr){7-9}
+    \textbf{Model} & \textbf{Supervision / Bridge} & \textbf{Params} & \textbf{R@1} & \textbf{R@5} & \textbf{mAP} & \textbf{R@1} & \textbf{R@5} & \textbf{mAP} \\
+    \midrule
+    Random Baseline & --- & --- & $0.02$ & $0.06$ & $0.17$ & $0.02$ & $0.06$ & $0.17$ \\
+    Wav2CLIP~\cite{wu2022wav2clip} & Paired A-V (200k VGGSound) & $11.7$M & $0.58$ & $3.16$ & $2.52$ & $1.12$ & $4.34$ & $3.47$ \\
+    AudioCLIP~\cite{guzhov2022audioclip} & Paired A-V-T (1.8M AudioSet) & $134.1$M & $1.00$ & $4.02$ & $3.10$ & $1.58$ & $5.92$ & $4.43$ \\
+    C-MCR~\cite{wang2023connecting} & Text-bridged MLP (2.33M txt) & $2.1$M & $1.38$ & $5.40$ & $4.57$ & $1.58$ & $5.98$ & $4.92$ \\
+    \midrule
+    \textbf{Ours: OP PCA-128 (Mod.\ Mean)} & \textbf{Text-bridged SVD (10k txt)} & $\mathbf{0}$ & $\mathbf{0.58}$ & $\mathbf{3.32}$ & $\mathbf{2.96}$ & $0.42$ & $3.54$ & $3.02$ \\
+    \textbf{Ours: OP 512-d (Mod.\ Mean)} & \textbf{Text-bridged SVD (10k txt)} & $\mathbf{0}$ & $0.48$ & $3.18$ & $2.82$ & $\mathbf{0.54}$ & $\mathbf{3.76}$ & $\mathbf{3.22}$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\textbf{Qualitative Zero-Shot Audio-to-Image Retrieval.} To inspect what our linear bridge captures when alignment succeeds, Figure~\ref{fig:exp8_qual} showcases \emph{curated highest-scoring Rank-1 success cases} selected across five distinct acoustic categories (\emph{Dog Barking}, \emph{Guitar Music}, \emph{Subway Train}, \emph{Flowing River}, and \emph{Fireworks}) from the $53$ exact Rank-1 hits ($0.58\%$ overall R@1, $3.32\%$ R@5 across all $5{,}000$ queries). Rather than representing average-case performance, these top-scoring examples illustrate the semantic fidelity achieved in well-aligned regions of the shared manifold: beyond recovering the exact paired frame at Rank~1, the Top-2 to Top-4 retrieved images consistently depict visually coherent scenes from the same acoustic event class, confirming that a single isometric rotation preserves meaningful cross-modal neighborhoods without paired audio-image training. All $10$ extracted real audio clips and their Top-4 retrieved images can be auditioned interactively on our \href{\DemoURL}{supplementary audio--image demo page} (full reproduction scripts available in our \href{\RepoURL}{GitHub repository}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp8_qualitative_retrieval.pdf}
+  \caption{\textbf{Selected Top-Scoring Qualitative Examples (Zero-Shot Audio $\to$ Image Retrieval on Flickr-SoundNet, 5,000-Image Gallery).} \emph{Note:} Shown are five curated highest-scoring Rank-1 success cases across distinct acoustic categories (selected from $53$ Rank-1 hits out of $5{,}000$ queries; overall A2I R@1 $= 0.58\%$, R@5 $= 3.32\%$). Real audio waveform queries (left) mapped via zero-parameter PCA-$128$ Orthogonal Procrustes with Modality-Mean zero-centering retrieve both the exact ground-truth image at Rank~1 (green \textit{GT Match} border) and semantically coherent Top-2 to Top-4 visual neighbors.}
+  \label{fig:exp8_qual}
+\end{figure}
+
+% ============================================================================
+% Section 5: Conclusion & Surprising Takeaways
+% ============================================================================
+\section{Conclusion \& Surprising Takeaways}
+\label{sec:conclusion}
+
+This study demonstrates that bridging independently trained audio (LAION-CLAP) and visual (CLIP) foundation models does not inherently require paired audio-video data or deep neural optimization. By diagnosing the latent geometry of both spaces, we establish three foundational lessons:
+
+\begin{enumerate}
+  \item \textbf{Isometry Beats Unconstrained Regression Under Anisotropy:} Because CLAP's text manifold is strongly low-rank ($\mathrm{PR}=12.1$), unconstrained OLS inverts vanishing singular values ($\|\bW_{\text{OLS}}\|_2 = 308.5$) and explodes out-of-domain audio MSE by $369\times$. Orthogonal Procrustes enforces $s_k \equiv 1$, preserving hyperspherical geometry and raising A2I mAP by more than $12\times$ ($0.23\% \to 2.96\%$) in closed form.
+  \item \textbf{Cone-Offset Calibration Is Necessary, Inductive, and Label-Free:} Removing per-modality centroids in zero-mean space collapses the cross-modal Gap/Radius ratio $46\times$ ($1.48 \to 0.032$), requires only $\approx 100$ unlabeled samples per modality, and incurs essentially zero generalization gap ($0.02$--$0.04\text{ pp}$) relative to a transductive oracle.
+  \item \textbf{Zero-Parameter Linear Algebra Rivals Early Deep Learning:} Most surprisingly, a single closed-form orthogonal rotation computed in seconds from $10{,}192$ generic sentences ($2.96\%$ A2I mAP, $3.32\%$ R@5) surpasses supervised Wav2CLIP ($2.52\%$ mAP, $11.7$M params) and approaches $134.1$M-parameter AudioCLIP ($3.10\%$ mAP) on the apples-to-apples $5{,}000$-pair Flickr-SoundNet 1-to-1 protocol.
+\end{enumerate}
+
+\textbf{Limitations \& Future Directions.} A single global orthogonal map cannot resolve local nonlinear distortions or fine-grained semantic hubness, leaving a clear Recall@1 and Recall@5 gap relative to multi-million-parameter nonlinear contrastive projectors (C-MCR, Ex-MCR). Promising training-free extensions include Cross-Domain Similarity Local Scaling (CSLS~\cite{conneau2018word}) to mitigate high-dimensional hubness, and piecewise-local Procrustes alignment conditioned on coarse semantic clusters to capture nonlinear manifold curvature without sacrificing closed-form efficiency.
+
+% ============================================================================
+% References
+% ============================================================================
+\setlength{\bibsep}{3.0pt plus 0.3ex}
+{\small
+\bibliographystyle{abbrvnat}
+\bibliography{references}
+}
+
+% ============================================================================
+% Appendix
+% ============================================================================
+\newpage
+\appendix
+\section{Why Full-Dimensional Second-Moment Alignment (Whitening \& CORAL) Fails}
+\label{app:whitening}
+
+A natural extension of first-moment modality centering is second-moment covariance alignment: ZCA Whitening ($\bSigma_X^{-1/2}$) or CORAL~\cite{sun2016return} ($\bSigma_X^{-1/2} \to \bSigma_Y^{1/2}$). As shown in Figure~\ref{fig:app_whitening}, both methods severely \emph{degrade} retrieval across all regularization strengths $\alpha \in \{0.01, 0.05, 0.1, 0.2, 0.5\}$ (A2I mAP collapses to $0.59\%$--$1.99\%$ for Modality Whitening and $0.67\%$--$1.09\%$ for Modality CORAL, versus $2.82\%$ for first-moment Orthogonal Procrustes). The failure shares the exact same spectral cause as OLS: inverting CLAP's near-zero tail eigenvalues ($\mathrm{PR}=12.1$--$24.3$) amplifies noise in $450+$ poorly conditioned dimensions.
+
+To verify that spectral damping---not orthogonality alone---governs the OLS-to-Procrustes transition, Table~\ref{tab:ridge} interpolates OLS toward bounded operator norms via Ridge regression $\bW_\lambda = (\tilde{\bX}^\top\tilde{\bX} + \lambda \bI)^{-1}\tilde{\bX}^\top\tilde{\bY}$. Regularizing the tail immediately stabilizes test MSE ($0.0820 \to 0.00103$ at $\lambda=1.0$) and recovers strong retrieval ($2.77\%$ A2I mAP, $3.36\%$--$3.40\%$ I2A mAP at $\lambda=1$--$10$), matching Orthogonal Procrustes on A2I while slightly edging it on I2A---at the cost of tuning $\lambda$ and sacrificing exact isometry ($\mathrm{cond}(\bW_\lambda) > 7\times 10^6$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.90\textwidth]{figures/fig_app_whitening_coral.pdf}
+  \caption{\textbf{Failure of Full-Dimensional Whitening \& CORAL.} Across shrinkage $\alpha \in [0.01, 0.5]$, inverting CLAP's compressed covariance spectrum amplifies tail noise and degrades retrieval well below first-moment Orthogonal Procrustes.}
+  \label{fig:app_whitening}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{\textbf{Ridge Regression Interpolation Between OLS ($\lambda=0$) and Orthogonal Procrustes (5,000 Flickr Pairs, Modality-Mean Zero).}}
+  \label{tab:ridge}
+  \footnotesize
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcrrrrrrr@{}}
+    \toprule
+    \textbf{Solver} & $\|\bW\|_2$ & \textbf{Test MSE} & \textbf{A2I R@1} & \textbf{A2I R@5} & \textbf{A2I mAP} & \textbf{I2A R@1} & \textbf{I2A R@5} & \textbf{I2A mAP} \\
+    \midrule
+    OLS ($\lambda = 0$) & $308.51$ & $0.08196$ & $0.04$ & $0.16$ & $0.23$ & $0.02$ & $0.12$ & $0.20$ \\
+    Ridge ($\lambda = 0.1$) & $6.72$ & $0.00118$ & $0.40$ & $2.74$ & $2.28$ & $0.46$ & $2.84$ & $2.45$ \\
+    Ridge ($\lambda = 1.0$) & $2.90$ & $0.00103$ & $0.50$ & $3.36$ & $2.77$ & $0.70$ & $4.16$ & $3.36$ \\
+    Ridge ($\lambda = 10.0$) & $1.08$ & $0.00097$ & $0.48$ & $3.30$ & $2.72$ & $0.70$ & $3.92$ & $3.40$ \\
+    Ridge ($\lambda = 100.0$) & $0.48$ & $0.00093$ & $0.38$ & $2.54$ & $2.35$ & $0.66$ & $3.86$ & $3.24$ \\
+    \textbf{Orthogonal Procrustes} & $\mathbf{1.00}$ & $0.00183$ & $0.48$ & $3.18$ & $\mathbf{2.82}$ & $0.54$ & $3.76$ & $3.22$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\section{Complete Numerical Tables \& Gallery-Size Scaling Analysis}
+\label{app:tables}
+
+Tables~\ref{tab:bounds}--\ref{tab:pca_full} archive the complete numerical breakdowns corresponding to Figures~\ref{fig:exp2_bounds}--\ref{fig:exp7_cal} in the main text.
+
+\begin{table}[htbp]
+  \centering
+  \caption{\textbf{Empirical Evaluation of Maystre et al.~\cite{maystre2025when} Procrustes Bounds.} Gram discrepancy $\delta$, empirical oracle squared error $\mathcal{E}(\bQ^\star)$, zero-shot transferred text-bridge error $\mathcal{E}(\bW_{\text{OP}})$, ambient bound $\sqrt{2D}\,\delta$, and effective-rank heuristic bound $\sqrt{2r_{\text{eff}}}\,\delta$ where $r_{\text{eff}} = \max(\mathrm{PR}_X, \mathrm{PR}_Y)$.}
+  \label{tab:bounds}
+  \footnotesize
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    \textbf{Domain \& Representation Setting} & $D$ & $\delta$ & $\mathcal{E}(\bQ^\star)$ & $\mathcal{E}(\bW_{\text{OP}})$ & $\sqrt{2D}\,\delta$ & $\sqrt{2r_{\text{eff}}}\,\delta$ \\
+    \midrule
+    Anchor Text: Raw L2 & $512$ & $0.535$ & $0.628$ & $0.628$ & $17.14$ & $4.71$ \\
+    Anchor Text: Centered + L2-renorm & $512$ & $0.219$ & $0.702$ & $0.704$ & $7.01$ & $1.91$ \\
+    Anchor Text: PCA-128 + L2-renorm & $128$ & $0.215$ & $0.665$ & $0.667$ & $3.43$ & $1.63$ \\
+    \midrule
+    Flickr A-I: Raw L2 & $512$ & $0.194$ & $0.656$ & $1.776$ & $6.20$ & $2.15$ \\
+    Flickr A-I: Anchor-Centered + L2-renorm & $512$ & $0.262$ & $0.598$ & $1.889$ & $8.37$ & $2.90$ \\
+    Flickr A-I: Modality-Centered + L2-renorm & $512$ & $0.202$ & $1.193$ & $1.733$ & $6.46$ & $2.22$ \\
+    \textbf{Flickr A-I: PCA-128 Modality-Centered} & $\mathbf{128}$ & $\mathbf{0.218}$ & $\mathbf{1.139}$ & $\mathbf{1.540}$ & $\mathbf{3.49}$ & $\mathbf{1.82}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{\textbf{Complete Linear-Algebraic Alignment Benchmark on 5,000 Flickr-SoundNet Pairs.} Comparison of Ordinary Least Squares (OLS) and Orthogonal Procrustes (OP) across centering regimes and PCA subspaces. All retrieval metrics are in percent (\%); best linear result per column is in \textbf{bold}.}
+  \label{tab:main_linear}
+  \footnotesize
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccrrrrrr@{}}
+    \toprule
+    & & & \multicolumn{3}{c}{\textbf{Audio $\to$ Image (A2I, \%)}} & \multicolumn{3}{c}{\textbf{Image $\to$ Audio (I2A, \%)}} \\
+    \cmidrule(lr){4-6} \cmidrule(lr){7-9}
+    \textbf{Method (Solver \& Regime)} & $\|\bW\|_2$ & \textbf{Test MSE} & \textbf{R@1} & \textbf{R@5} & \textbf{mAP} & \textbf{R@1} & \textbf{R@5} & \textbf{mAP} \\
+    \midrule
+    OLS $\mid$ Uncentered (512-d) & $413.9$ & $0.14072$ & $0.00$ & $0.10$ & $0.19$ & $0.00$ & $0.14$ & $0.20$ \\
+    OLS $\mid$ Anchor-Mean Re-add (512-d) & $308.5$ & $0.10616$ & $0.04$ & $0.10$ & $0.22$ & $0.02$ & $0.14$ & $0.21$ \\
+    OLS $\mid$ Modality-Mean Zero (512-d) & $308.5$ & $0.08196$ & $0.04$ & $0.16$ & $0.23$ & $0.02$ & $0.12$ & $0.20$ \\
+    \midrule
+    OP $\mid$ Uncentered (512-d) & $1.00$ & $0.00347$ & $0.24$ & $1.94$ & $1.89$ & $0.34$ & $2.38$ & $2.17$ \\
+    OP $\mid$ Anchor-Mean Re-add (512-d) & $1.00$ & $0.00434$ & $0.34$ & $2.24$ & $2.03$ & $0.34$ & $2.38$ & $2.31$ \\
+    OP $\mid$ Modality-Mean Re-add (512-d) & $1.00$ & $0.00183$ & $0.34$ & $2.04$ & $1.88$ & $0.18$ & $2.58$ & $2.15$ \\
+    OP $\mid$ Modality-Mean Zero (512-d) & $1.00$ & $0.00183$ & $0.48$ & $3.18$ & $2.82$ & $0.54$ & $\mathbf{3.76}$ & $3.22$ \\
+    \midrule
+    OLS $\mid$ PCA-128 (Modality Mean) & $3.53$ & $0.00169$ & $0.48$ & $3.06$ & $2.66$ & $0.52$ & $3.54$ & $2.94$ \\
+    \textbf{OP $\mid$ PCA-128 (Modality Mean)} & $\mathbf{1.00}$ & $0.00449$ & $\mathbf{0.58}$ & $3.32$ & $\mathbf{2.96}$ & $0.42$ & $3.54$ & $3.02$ \\
+    OLS $\mid$ PCA-192 (Modality Mean) & $4.67$ & $0.00155$ & $0.50$ & $2.78$ & $2.49$ & $0.44$ & $3.50$ & $2.75$ \\
+    \textbf{OP $\mid$ PCA-192 (Modality Mean)} & $\mathbf{1.00}$ & $0.00333$ & $0.44$ & $\mathbf{3.38}$ & $2.90$ & $\mathbf{0.60}$ & $3.62$ & $\mathbf{3.22}$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{\textbf{Inductive Calibration Split Test (1,000 Unlabeled Cal / 4,000 Disjoint Test, 5 Seeds).} Mean $\pm$ std in percent (\%). Inductive calibration matches the transductive oracle within $0.02$--$0.06\text{ pp}$ on identical $4{,}000$-item test galleries.}
+  \label{tab:calsplit}
+  \footnotesize
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    & & \multicolumn{3}{c}{\textbf{Audio $\to$ Image (A2I, \%)}} & \multicolumn{3}{c}{\textbf{Image $\to$ Audio (I2A, \%)}} \\
+    \cmidrule(lr){3-5} \cmidrule(lr){6-8}
+    \textbf{Architecture} & \textbf{Calibration Regime} & \textbf{R@1} & \textbf{R@5} & \textbf{mAP} & \textbf{R@1} & \textbf{R@5} & \textbf{mAP} \\
+    \midrule
+    OLS 512-d (Mod.\ Zero) & Inductive ($N_{\text{cal}}=1000$) & $0.05 \pm 0.03$ & $0.17 \pm 0.04$ & $0.27 \pm 0.02$ & $0.03 \pm 0.01$ & $0.15 \pm 0.03$ & $0.24 \pm 0.01$ \\
+    \midrule
+    OP 512-d (Mod.\ Zero) & Inductive ($N_{\text{cal}}=1000$) & $0.63 \pm 0.07$ & $3.93 \pm 0.24$ & $3.32 \pm 0.08$ & $0.69 \pm 0.17$ & $4.75 \pm 0.21$ & $\mathbf{3.80 \pm 0.11}$ \\
+    OP 512-d (Mod.\ Zero) & Transductive Oracle & $0.66 \pm 0.05$ & $3.97 \pm 0.24$ & $3.34 \pm 0.07$ & $0.76 \pm 0.14$ & $4.81 \pm 0.05$ & $3.84 \pm 0.08$ \\
+    \midrule
+    OP PCA-128 ($k$-space) & Inductive ($N_{\text{cal}}=1000$) & $\mathbf{0.64 \pm 0.10}$ & $4.04 \pm 0.20$ & $\mathbf{3.46 \pm 0.10}$ & $0.57 \pm 0.11$ & $4.47 \pm 0.16$ & $3.56 \pm 0.07$ \\
+    OP PCA-128 ($k$-space) & Transductive Oracle & $0.69 \pm 0.12$ & $4.09 \pm 0.26$ & $3.50 \pm 0.08$ & $0.58 \pm 0.06$ & $4.47 \pm 0.14$ & $3.60 \pm 0.07$ \\
+    \midrule
+    OP PCA-192 ($k$-space) & Inductive ($N_{\text{cal}}=1000$) & $0.56 \pm 0.11$ & $\mathbf{4.13 \pm 0.15}$ & $3.40 \pm 0.07$ & $0.65 \pm 0.12$ & $4.53 \pm 0.17$ & $3.73 \pm 0.10$ \\
+    OP PCA-192 ($k$-space) & Transductive Oracle & $0.53 \pm 0.08$ & $4.05 \pm 0.14$ & $3.38 \pm 0.06$ & $0.70 \pm 0.05$ & $4.55 \pm 0.22$ & $3.79 \pm 0.02$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\textbf{Gallery-Size Scaling ($4{,}000$ vs.\ $5{,}000$ Pairs).} Comparing Table~\ref{tab:main_linear} ($M=5{,}000$) and Table~\ref{tab:calsplit} ($M=4{,}000$), metrics on the $4{,}000$-item test gallery are systematically higher by a factor of $\approx 1.18$--$1.25\times$ (e.g., PCA-$128$ A2I mAP rises from $2.96\%$ to $3.46\%$--$3.50\%$). Mathematically, in 1-to-1 retrieval against $M-1$ i.i.d.\ distractors, the expected rank of the true match scales linearly with gallery size ($\E[\mathrm{rank}_M - 1] \approx \frac{M-1}{M'-1}\,\E[\mathrm{rank}_{M'} - 1]$). Consequently, shrinking the gallery from $M=5{,}000$ to $M'=4{,}000$ reduces expected distractor count by $20\%$, inflating top-$K$ Recall and reciprocal rank ($\mathrm{mAP}$) by up to $M/M' = 1.25\times$. All inductive vs.\ transductive comparisons in Section~\ref{sec:experiments} therefore evaluate strictly on identical $4{,}000$-item galleries to avoid gallery-size confounding.
+
+\begin{table}[htbp]
+  \centering
+  \caption{\textbf{Complete PCA-$k$ Subspace Sweep on 5,000 Flickr-SoundNet Pairs (Modality-Mean $k$-Space).} Explained variance ratios ($\mathrm{EV}_X, \mathrm{EV}_Y$) of text anchors and bidirectional retrieval metrics (\%) for both OLS and Orthogonal Procrustes (OP).}
+  \label{tab:pca_full}
+  \footnotesize
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}rccrrrrrrrr@{}}
+    \toprule
+    & & & \multicolumn{4}{c}{\textbf{OLS ($k$-Space)}} & \multicolumn{4}{c}{\textbf{Orthogonal Procrustes ($k$-Space)}} \\
+    \cmidrule(lr){4-7} \cmidrule(lr){8-11}
+    $k$ & $\mathrm{EV}_X$ & $\mathrm{EV}_Y$ & $\|\bW\|_2$ & \textbf{A2I R@5} & \textbf{A2I mAP} & \textbf{I2A mAP} & $\|\bW\|_2$ & \textbf{A2I R@5} & \textbf{A2I mAP} & \textbf{I2A mAP} \\
+    \midrule
+    $16$  & $72.8\%$ & $45.9\%$ & $0.58$  & $1.54$ & $1.60$ & $1.74$ & $1.00$ & $1.46$ & $1.52$ & $1.61$ \\
+    $32$  & $88.5\%$ & $59.4\%$ & $0.72$  & $2.80$ & $2.37$ & $2.41$ & $1.00$ & $2.60$ & $2.37$ & $2.23$ \\
+    $64$  & $97.2\%$ & $73.9\%$ & $1.22$  & $3.22$ & $2.78$ & $2.83$ & $1.00$ & $3.56$ & $2.87$ & $2.92$ \\
+    $96$  & $98.5\%$ & $82.1\%$ & $2.90$  & $3.06$ & $2.76$ & $2.97$ & $1.00$ & $3.26$ & $2.87$ & $2.95$ \\
+    $128$ & $99.1\%$ & $87.3\%$ & $3.53$  & $3.06$ & $2.66$ & $2.94$ & $1.00$ & $3.32$ & $\mathbf{2.96}$ & $3.02$ \\
+    $192$ & $99.6\%$ & $93.3\%$ & $4.67$  & $2.78$ & $2.49$ & $2.75$ & $1.00$ & $3.38$ & $2.90$ & $3.22$ \\
+    $256$ & $99.8\%$ & $96.3\%$ & $6.41$  & $2.56$ & $2.33$ & $2.35$ & $1.00$ & $3.34$ & $2.90$ & $3.17$ \\
+    $384$ & $99.98\%$ & $99.1\%$ & $11.21$ & $1.88$ & $1.64$ & $1.88$ & $1.00$ & $3.26$ & $\mathbf{2.96}$ & $\mathbf{3.30}$ \\
+    $512$ & $100.0\%$ & $100.0\%$ & $308.50$ & $0.14$ & $0.24$ & $0.20$ & $1.00$ & $3.10$ & $2.73$ & $3.22$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\end{document}

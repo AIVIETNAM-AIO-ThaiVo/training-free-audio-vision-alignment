@@ -1,0 +1,39 @@
+# Local caches, Kaggle KRun artifacts & portable compilers
+.krun/
+.tools/
+pdf_preview/
+report/pdf_preview/
+
+# Large binary embedding caches & raw downloaded media (reproducible via Kaggle/scripts)
+outputs/embeddings/
+outputs/qualitative_media/
+*.npz
+*.npy
+*.pt
+*.pth
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# LaTeX build intermediates
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+
+# Temporary preview / QA files
+*_tmp_*
+.DS_Store
+Thumbs.db

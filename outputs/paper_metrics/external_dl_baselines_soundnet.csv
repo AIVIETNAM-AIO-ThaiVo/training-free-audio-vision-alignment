@@ -1,0 +1,6 @@
+model,a2i_r1_pct,a2i_r5_pct,a2i_map_pct,i2a_r1_pct,i2a_r5_pct,i2a_map_pct,units,benchmark,supervision
+Wav2CLIP,1.44,5.06,1.41,2.36,8.32,3.5,percent,Flickr-SoundNet,Audio-Image distilled from CLIP (VGGSound)
+AudioCLIP,1.12,3.48,1.59,1.7,5.58,2.45,percent,Flickr-SoundNet,Tri-modal contrastive (AudioSet)
+Img2Wav (Base),2.62,8.72,1.63,4.46,14.12,3.21,percent,Flickr-SoundNet,Paired Audio-Image contrastive
+C-MCR,1.38,5.92,1.4,2.32,9.54,3.3,percent,Flickr-SoundNet,Text-bridged contrastive (neural projector)
+Bind & Conquer,9.5,25.92,7.89,10.16,27.76,10.05,percent,Flickr-SoundNet,Paired / advanced cross-modal binding
