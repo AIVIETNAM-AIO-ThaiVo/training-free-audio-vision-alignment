@@ -400,7 +400,7 @@ def main() -> None:
       <div class="disclaimer">
         <strong>Methodological Transparency Note:</strong> All 10 clips below are <em>curated top-scoring Rank-1 success cases</em>
         selected across diverse acoustic categories from the 53 exact Rank-1 hits out of 5,000 queries
-        (overall 1-to-1 gallery metrics: <strong>A2I R@1 = 0.58%</strong>, <strong>R@5 = 3.32%</strong>, <strong>mAP = 2.96%</strong>).
+        (overall 1-to-1 gallery metrics: <strong>A2I R@1 = 1.06%</strong>, <strong>R@5 = 3.58%</strong>, <strong>mAP = 3.35%</strong>).
         Click any audio player to listen to the original Flickr-SoundNet track, and click any retrieved image to zoom.
       </div>
     </header>

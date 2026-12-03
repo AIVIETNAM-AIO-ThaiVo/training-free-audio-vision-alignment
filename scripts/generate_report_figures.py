@@ -1103,9 +1103,9 @@ def generate_fig_app_whitening_coral() -> int:
     fig.subplots_adjust(left=0.055, right=0.985, top=0.81, bottom=0.17, wspace=0.22)
 
     metrics = [
-        ("r1", "A. Recall@1 (%)", 0.68),
-        ("r5", "B. Recall@5 (%)", 4.35),
-        ("map", "C. mAP (%)", 3.75),
+        ("r1", "A. Recall@1 (%)", 1.15),
+        ("r5", "B. Recall@5 (%)", 4.65),
+        ("map", "C. mAP (%)", 4.10),
     ]
     alphas = w_mod["alpha"].values
 

@@ -122,7 +122,7 @@ def build_fig_best_ols_vs_op() -> int:
 
     panels = [
         (
-            axes[0], "a2i", "A. Audio → Image (5,000 Flickr-SoundNet Pairs)", 4.45,
+            axes[0], "a2i", "A. Audio → Image (5,000 Flickr-SoundNet Pairs)", 4.65,
             [
                 ("OLS 512-d\n(Full-Rank)", ols_512),
                 (f"Best OLS\n(PCA-{int(ols_best_a2i['k'])})", ols_best_a2i),
@@ -131,7 +131,7 @@ def build_fig_best_ols_vs_op() -> int:
             ],
         ),
         (
-            axes[1], "i2a", "B. Image → Audio (5,000 Flickr-SoundNet Pairs)", 4.95,
+            axes[1], "i2a", "B. Image → Audio (5,000 Flickr-SoundNet Pairs)", 5.25,
             [
                 ("OLS 512-d\n(Full-Rank)", ols_512),
                 (f"Best OLS\n(PCA-{int(ols_best_i2a['k'])})", ols_best_i2a),
@@ -239,8 +239,8 @@ def build_fig_ablation_pca() -> int:
     fig.subplots_adjust(left=0.06, right=0.985, top=0.90, bottom=0.16, wspace=0.18)
 
     panels = [
-        (axes[0], "a2i", "A. Audio → Image (Fixed Modality Zero-Mean, N = 10,192)", 128, 4.15),
-        (axes[1], "i2a", "B. Image → Audio (Fixed Modality Zero-Mean, N = 10,192)", 192, 4.45),
+        (axes[0], "a2i", "A. Audio → Image (Fixed Modality Zero-Mean, N = 10,192)", 128, 4.40),
+        (axes[1], "i2a", "B. Image → Audio (Fixed Modality Zero-Mean, N = 10,192)", 384, 4.65),
     ]
 
     for ax, prefix, title, peak_k, ymax in panels:
@@ -290,8 +290,8 @@ def build_fig_ablation_anchors() -> int:
     fig.subplots_adjust(left=0.06, right=0.985, top=0.90, bottom=0.16, wspace=0.18)
 
     panels = [
-        (axes[0], "a2i", "A. Audio → Image (Fixed PCA-128, Modality Zero-Mean)", 3.95),
-        (axes[1], "i2a", "B. Image → Audio (Fixed PCA-128, Modality Zero-Mean)", 4.25),
+        (axes[0], "a2i", "A. Audio → Image (Fixed PCA-128, Modality Zero-Mean)", 4.40),
+        (axes[1], "i2a", "B. Image → Audio (Fixed PCA-128, Modality Zero-Mean)", 4.60),
     ]
     xticks = [250, 500, 1000, 2000, 4000, 8000, 10192]
 
@@ -370,7 +370,7 @@ def build_fig_calibration_split() -> int:
 
     ax1.set_xticks(x)
     ax1.set_xticklabels([a[0] for a in archs])
-    ax1.set_ylim(0, 4.75)
+    ax1.set_ylim(0, 5.20)
     ax1.set_ylabel("mAP (%) on 4,000 Disjoint Test Pairs")
     ax1.set_title("A. Inductive Cal-1,000 vs. Transductive Oracle (5 Seeds)", loc="left", pad=10)
     ax1.legend(loc="upper left")
@@ -395,7 +395,7 @@ def build_fig_calibration_split() -> int:
         ax2.plot(xs, ys, color=col, ls=ls, marker=mk, lw=2.1, ms=5.2, label=lbl, zorder=4)
 
     ax2.text(
-        112, 3.07, "Saturates at\nN_cal = 100",
+        112, 3.34, "Saturates at\nN_cal = 100",
         ha="left", va="center", fontsize=8.0, fontweight="bold", color=COLORS["black"],
         bbox=dict(boxstyle="round,pad=0.28", facecolor=COLORS["linen"], edgecolor="none"), zorder=6,
     )
@@ -403,7 +403,7 @@ def build_fig_calibration_split() -> int:
     ax2.set_xticks([25, 50, 100, 250, 500, 1000])
     ax2.get_xaxis().set_major_formatter(plt.ScalarFormatter())
     ax2.set_xticklabels(["25", "50", "100", "250", "500", "1,000"])
-    ax2.set_ylim(2.85, 4.15)
+    ax2.set_ylim(3.15, 4.55)
     ax2.set_xlabel("Unlabeled Calibration Set Size $N_{\\mathrm{cal}}$ (log scale)")
     ax2.set_ylabel("mAP (%) on 4,000 Disjoint Test Pairs")
     ax2.set_title("B. Unlabeled Calibration Sample Efficiency", loc="left", pad=10)

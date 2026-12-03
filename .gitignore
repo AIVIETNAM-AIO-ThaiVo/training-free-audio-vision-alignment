@@ -37,3 +37,6 @@ venv/
 *_tmp_*
 .DS_Store
 Thumbs.db
+
+# Local AI Lab Swarm state
+.swarm/

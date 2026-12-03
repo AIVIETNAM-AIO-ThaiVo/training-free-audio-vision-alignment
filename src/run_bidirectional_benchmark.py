@@ -41,13 +41,16 @@ def evaluate_bidirectional(
     A_t = A.T
     for start in range(0, n, batch_size):
         end = min(start + batch_size, n)
-        pos = diag_cos[start:end, None]
+        row_idx = np.arange(end - start)
+        col_idx = np.arange(start, end)
 
         sims_a2i = A[start:end] @ I_t
-        ranks_a2i[start:end] = np.sum(sims_a2i > pos, axis=1) + 1
+        pos_a2i = sims_a2i[row_idx, col_idx][:, None]
+        ranks_a2i[start:end] = np.sum(sims_a2i > pos_a2i, axis=1) + 1
 
         sims_i2a = I[start:end] @ A_t
-        ranks_i2a[start:end] = np.sum(sims_i2a > pos, axis=1) + 1
+        pos_i2a = sims_i2a[row_idx, col_idx][:, None]
+        ranks_i2a[start:end] = np.sum(sims_i2a > pos_i2a, axis=1) + 1
 
     res: dict[str, Any] = {
         "method": name,

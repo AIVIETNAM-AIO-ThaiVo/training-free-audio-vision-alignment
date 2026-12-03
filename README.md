@@ -18,16 +18,16 @@ This repository accompanies the technical report ***Zero-Parameter, Training-Fre
 ## Key Findings
 
 1. **Isometry Prevents Anisotropic Collapse (OLS vs. Orthogonal Procrustes):**  
-   Because CLAP's text manifold is strongly low-rank (Participation Ratio `PR = 12.1` vs. CLIP's `38.7–61.4`), unconstrained 512-d Ordinary Least Squares (OLS) inverts vanishing tail singular values (`||W_OLS||_2 = 308.5`, `cond = 6.18e6`), causing a **369× train-to-test MSE blow-up** and collapsing retrieval to random chance (`0.23%` A2I mAP). Enforcing orthogonality (`W^T W = I`) preserves hyperspherical cosine geometry and boosts retrieval by **>12×–16×** in closed form.
+   Because CLAP's text manifold is strongly low-rank (Participation Ratio `PR = 12.1` vs. CLIP's `38.7–61.4`), unconstrained 512-d Ordinary Least Squares (OLS) inverts vanishing tail singular values (`||W_OLS||_2 = 308.5`, `cond = 6.18e6`), causing a **369× train-to-test MSE blow-up** and collapsing retrieval to random chance (`0.24%` A2I mAP). Enforcing orthogonality (`W^T W = I`) preserves hyperspherical cosine geometry and boosts retrieval by **>13×–18×** in closed form.
 
 2. **Inductive Modality-Gap Calibration (Zero Test-Set Leakage):**  
-   Subtracting per-modality centroids in zero-mean space collapses the cross-modal Gap/Radius ratio **46×** (`1.48 → 0.032`). On 5-seed disjoint **Calibration Split Tests** (`1,000` unlabeled calibration / `4,000` disjoint test), inductive calibration matches the transductive oracle within **`0.02–0.06 pp`** and saturates with just **`N_cal = 100`** unlabeled samples.
+   Subtracting per-modality centroids in zero-mean space collapses the cross-modal Gap/Radius ratio **46×** (`1.48 → 0.032`). On 5-seed disjoint **Calibration Split Tests** (`1,000` unlabeled calibration / `4,000` disjoint test), inductive calibration matches the transductive oracle within **`0.01–0.04 pp`** and saturates with just **`N_cal = 100`** unlabeled samples.
 
 3. **Empirical Validation of Procrustes Bounds (Maystre et al., 2025):**  
    PCA-128 truncation with Modality-Mean centering tightens the theoretical Gram-matrix upper bound `sqrt(2D) * delta` from `8.37` down to **`3.49`** while minimizing zero-shot text-bridge transfer error (`1.89 → 1.54`).
 
 4. **Surprising Competitiveness Against Trained Deep Learning Baselines:**  
-   Under the verified 5,000-pair 1-to-1 **Flickr-SoundNet** protocol (C-MCR Table 1), a single closed-form orthogonal rotation computed in **< 2 seconds** from `10,192` generic phrases **outperforms supervised Wav2CLIP** (`11.7M` params, `200k` VGGSound clips) and **approaches 134M-parameter AudioCLIP** (`1.8M` AudioSet clips).
+   Under the verified 5,000-pair 1-to-1 **Flickr-SoundNet** protocol (C-MCR Table 1), a single closed-form orthogonal rotation computed in **< 2 seconds** from `10,192` LLM-generated generic phrases **outperforms both supervised Wav2CLIP** (`11.7M` params, `200k` VGGSound clips) and **134.1M-parameter AudioCLIP on A2I** (`1.8M` AudioSet clips).
 
 ---
 
@@ -39,8 +39,8 @@ This repository accompanies the technical report ***Zero-Parameter, Training-Fre
 | Wav2CLIP (ICASSP 2022) | Paired A–V (200k VGGSound) | 11.7M | 0.58 | 3.16 | 2.52 | 1.12 | 4.34 | 3.47 |
 | AudioCLIP (ICASSP 2022) | Paired A–V–T (1.8M AudioSet) | 134.1M | 1.00 | 4.02 | 3.10 | 1.58 | 5.92 | 4.43 |
 | C-MCR (NeurIPS 2023) | Text-bridged MLP (2.33M txt) | 2.1M | 1.38 | 5.40 | 4.57 | 1.58 | 5.98 | 4.92 |
-| **Proposed: OP PCA-128 (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | **0.58** | **3.32** | **2.96** | 0.42 | 3.54 | 3.02 |
-| **Proposed: OP 512-d (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | 0.48 | 3.18 | 2.82 | **0.54** | **3.76** | **3.22** |
+| **Proposed: OP PCA-128 (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | **1.06** | **3.58** | **3.35** | 0.90 | 3.82 | 3.39 |
+| **Proposed: OP 512-d (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | 0.80 | 3.44 | 3.12 | **0.98** | **4.10** | **3.60** |
 
 ---
 
@@ -61,7 +61,7 @@ Audition all 10 extracted Flickr-SoundNet real `.mp3` audio queries and inspect 
 ├── report/
 │   ├── audio_image_alignment_report.pdf   # Compiled 14-page NeurIPS-style preprint
 │   ├── audio_image_alignment_report.tex   # Primary LaTeX manuscript source
-│   ├── references.bib                     # 18 programmatically verified BibTeX entries
+│   ├── references.bib                     # 17 programmatically verified BibTeX entries
 │   └── figures/                           # Publication vector PDF/SVG & 300-DPI PNG figures
 ├── docs/
 │   └── index.html                         # GitHub Pages interactive audio-image demo

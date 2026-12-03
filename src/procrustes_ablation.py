@@ -67,8 +67,10 @@ def evaluate_retrieval(
     T_t = T.T
     for start in range(0, n, batch_size):
         end = min(start + batch_size, n)
+        row_idx = np.arange(end - start)
+        col_idx = np.arange(start, end)
         sims = P[start:end] @ T_t  # [B, N]
-        pos_scores = diag_cos[start:end, None]
+        pos_scores = sims[row_idx, col_idx][:, None]
         # Number of items strictly greater + 1
         ranks[start:end] = np.sum(sims > pos_scores, axis=1) + 1
 
