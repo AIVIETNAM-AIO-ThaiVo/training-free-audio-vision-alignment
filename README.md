@@ -39,8 +39,8 @@ This repository accompanies the technical report ***Zero-Parameter, Training-Fre
 | Wav2CLIP (ICASSP 2022) | Paired A–V (200k VGGSound) | 11.7M | 0.58 | 3.16 | 2.52 | 1.12 | 4.34 | 3.47 |
 | AudioCLIP (ICASSP 2022) | Paired A–V–T (1.8M AudioSet) | 134.1M | 1.00 | 4.02 | 3.10 | 1.58 | 5.92 | 4.43 |
 | C-MCR (NeurIPS 2023) | Text-bridged MLP (2.33M txt) | 2.1M | 1.38 | 5.40 | 4.57 | 1.58 | 5.98 | 4.92 |
-| **Ours: OP PCA-128 (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | **0.58** | **3.32** | **2.96** | 0.42 | 3.54 | 3.02 |
-| **Ours: OP 512-d (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | 0.48 | 3.18 | 2.82 | **0.54** | **3.76** | **3.22** |
+| **Proposed: OP PCA-128 (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | **0.58** | **3.32** | **2.96** | 0.42 | 3.54 | 3.02 |
+| **Proposed: OP 512-d (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | 0.48 | 3.18 | 2.82 | **0.54** | **3.76** | **3.22** |
 
 ---
 
