@@ -485,4 +485,46 @@ Tables~\ref{tab:bounds}--\ref{tab:pca_full} archive the complete numerical break
   \end{tabular}}
 \end{table}
 
+\section{Anchor Prompt Style Ablation: Short Phrases vs.\ Descriptive Sentences}
+\label{app:prompt_style}
+
+To test whether richer natural-language templates improve the zero-shot text bridge over the short compositional label phrases used in the main paper (\texttt{anchor\_sentences\_basic.csv}, e.g., \emph{``Dog Barking Repeatedly''}), I evaluated an alternative corpus of $N=10{,}192$ full descriptive sentences (\texttt{anchor\_sentences.csv}, e.g., \emph{``A clear scene shows a dog barking repeatedly in a living room, accompanied by repeated barking.''}) on the top-performing Orthogonal Procrustes configurations under Modality-Mean zero-centering. Table~\ref{tab:anchor_style} summarizes both the full $5{,}000$-pair gallery and the 5-seed inductive calibration split ($1{,}000$ Cal / $4{,}000$ Test).
+
+A clear directional trade-off emerges. Descriptive sentences consistently improve Audio $\to$ Image (A2I) retrieval across every tested subspace (+$0.10$ to +$0.27\text{ pp}$ A2I mAP and +$0.34$ to +$0.54\text{ pp}$ A2I R@5 on the $5{,}000$ gallery; reaching $4.14\%$ mAP and $5.05\%$ R@5 on the $4{,}000$ inductive split), likely because fuller acoustic-scene phrasing aligns closer to LAION-CLAP's caption-style text pretraining. Conversely, descriptive templates degrade Image $\to$ Audio (I2A) retrieval on the strongest I2A configurations ($512$-d and PCA-$192$: $-0.17$ to $-0.19\text{ pp}$ mAP on $5{,}000$ pairs, $-0.21$ to $-0.22\text{ pp}$ on $4{,}000$ pairs), as repetitive sentence framing narrows CLIP's visual-concept variance. Accordingly, I retain the short generic phrases as the primary bridge for balanced bidirectional performance.
+
+\begin{table}[htbp]
+  \centering
+  \caption{\textbf{Anchor Prompt Style Ablation: Basic Short Phrases vs.\ Full Descriptive Sentences ($N=10{,}192$, Modality-Mean Zero).} Metrics are in percent (\%). Bold highlights the better anchor style per configuration and direction.}
+  \label{tab:anchor_style}
+  \footnotesize
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    & & \multicolumn{3}{c}{\textbf{Audio $\to$ Image (A2I, \%)}} & \multicolumn{3}{c}{\textbf{Image $\to$ Audio (I2A, \%)}} \\
+    \cmidrule(lr){3-5} \cmidrule(lr){6-8}
+    \textbf{Configuration} & \textbf{Anchor Style} & \textbf{R@1} & \textbf{R@5} & \textbf{mAP} & \textbf{R@1} & \textbf{R@5} & \textbf{mAP} \\
+    \midrule
+    \multicolumn{8}{@{}l}{\textit{Panel A: Full 5,000-Pair Flickr-SoundNet Gallery}} \\
+    OP PCA-128 & Basic Phrases & $\mathbf{1.06}$ & $3.58$ & $3.35$ & $\mathbf{0.90}$ & $3.82$ & $3.39$ \\
+    OP PCA-128 & Descriptive Sentences & $0.90$ & $\mathbf{4.06}$ & $\mathbf{3.45}$ & $0.88$ & $\mathbf{3.92}$ & $\mathbf{3.41}$ \\
+    \midrule
+    OP 512-d & Basic Phrases & $0.80$ & $3.44$ & $3.12$ & $\mathbf{0.98}$ & $\mathbf{4.10}$ & $\mathbf{3.60}$ \\
+    OP 512-d & Descriptive Sentences & $\mathbf{0.88}$ & $\mathbf{3.98}$ & $\mathbf{3.39}$ & $0.86$ & $3.92$ & $3.43$ \\
+    \midrule
+    OP PCA-192 & Basic Phrases & $0.74$ & $3.70$ & $3.20$ & $\mathbf{1.02}$ & $\mathbf{3.98}$ & $\mathbf{3.62}$ \\
+    OP PCA-192 & Descriptive Sentences & $\mathbf{0.92}$ & $\mathbf{4.04}$ & $\mathbf{3.45}$ & $0.82$ & $3.86$ & $3.43$ \\
+    \midrule
+    \multicolumn{8}{@{}l}{\textit{Panel B: 5-Seed Inductive Calibration Split (1,000 Unlabeled Cal / 4,000 Disjoint Test)}} \\
+    OP PCA-128 & Basic Phrases & $\mathbf{1.18 \pm 0.12}$ & $4.35 \pm 0.22$ & $3.89 \pm 0.10$ & $1.00 \pm 0.03$ & $\mathbf{4.92 \pm 0.20}$ & $3.96 \pm 0.03$ \\
+    OP PCA-128 & Descriptive Sentences & $1.15 \pm 0.08$ & $\mathbf{5.05 \pm 0.10}$ & $\mathbf{4.08 \pm 0.06}$ & $\mathbf{1.07 \pm 0.10}$ & $4.79 \pm 0.09$ & $\mathbf{3.99 \pm 0.10}$ \\
+    \midrule
+    OP 512-d & Basic Phrases & $1.07 \pm 0.07$ & $4.23 \pm 0.28$ & $3.68 \pm 0.09$ & $\mathbf{1.21 \pm 0.13}$ & $\mathbf{5.10 \pm 0.17}$ & $\mathbf{4.24 \pm 0.08}$ \\
+    OP 512-d & Descriptive Sentences & $\mathbf{1.15 \pm 0.11}$ & $\mathbf{4.71 \pm 0.06}$ & $\mathbf{4.01 \pm 0.09}$ & $1.02 \pm 0.10$ & $4.86 \pm 0.17$ & $4.02 \pm 0.09$ \\
+    \midrule
+    OP PCA-192 & Basic Phrases & $0.95 \pm 0.06$ & $4.42 \pm 0.17$ & $3.78 \pm 0.08$ & $\mathbf{1.19 \pm 0.06}$ & $\mathbf{5.03 \pm 0.17}$ & $\mathbf{4.21 \pm 0.04}$ \\
+    OP PCA-192 & Descriptive Sentences & $\mathbf{1.24 \pm 0.16}$ & $\mathbf{5.02 \pm 0.10}$ & $\mathbf{4.14 \pm 0.12}$ & $0.95 \pm 0.06$ & $4.85 \pm 0.24$ & $4.00 \pm 0.09$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
 \end{document}
