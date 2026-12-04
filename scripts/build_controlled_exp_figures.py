@@ -122,7 +122,7 @@ def build_fig_best_ols_vs_op() -> int:
 
     panels = [
         (
-            axes[0], "a2i", "A. Audio → Image (5,000 Flickr-SoundNet Pairs)", 4.65,
+            axes[0], "a2i", "A. Audio → Image (5,000 Flickr-SoundNet Pairs)", 5.20,
             [
                 ("OLS 512-d\n(Full-Rank)", ols_512),
                 (f"Best OLS\n(PCA-{int(ols_best_a2i['k'])})", ols_best_a2i),
@@ -131,7 +131,7 @@ def build_fig_best_ols_vs_op() -> int:
             ],
         ),
         (
-            axes[1], "i2a", "B. Image → Audio (5,000 Flickr-SoundNet Pairs)", 5.25,
+            axes[1], "i2a", "B. Image → Audio (5,000 Flickr-SoundNet Pairs)", 5.20,
             [
                 ("OLS 512-d\n(Full-Rank)", ols_512),
                 (f"Best OLS\n(PCA-{int(ols_best_i2a['k'])})", ols_best_i2a),
@@ -168,9 +168,10 @@ def build_fig_best_ols_vs_op() -> int:
         ax.set_xticks(x)
         ax.set_xticklabels([lbl for lbl, _ in items])
         ax.set_ylim(0, ymax)
+        ax.set_yticks([0, 1, 2, 3, 4, 5])
         ax.set_ylabel("Retrieval Score (%)")
         ax.set_title(title, loc="left", pad=10)
-        ax.legend(loc="upper left", ncol=3)
+        ax.legend(loc="upper left", ncol=1, framealpha=0.96)
 
 
     return save_fig(fig, "fig_exp3_best_ols_vs_op")
@@ -190,7 +191,7 @@ def build_fig_ablation_centering() -> int:
     fig.subplots_adjust(left=0.06, right=0.985, top=0.90, bottom=0.18, wspace=0.18)
 
     panels = [
-        (axes[0], "a2i", "A. Audio → Image (Fixed PCA-128, N = 10,192)", 4.35),
+        (axes[0], "a2i", "A. Audio → Image (Fixed PCA-128, N = 10,192)", 4.65),
         (axes[1], "i2a", "B. Image → Audio (Fixed PCA-128, N = 10,192)", 4.65),
     ]
 
@@ -203,7 +204,7 @@ def build_fig_ablation_centering() -> int:
         ols_sub = sub[sub["solver"] == "OLS"].set_index("centering").loc[order]
         op_sub = sub[sub["solver"] == "OP"].set_index("centering").loc[order]
 
-        b1 = ax.bar(x - 1.5 * w, ols_sub[f"{prefix}_map"] * 100, width=w, color=COLORS["pastel_blue"], edgecolor="none", label="OLS mAP", zorder=3)
+        b1 = ax.bar(x - 1.5 * w, ols_sub[f"{prefix}_map"] * 100, width=w, color="#9BB5CE", edgecolor="none", label="OLS mAP", zorder=3)
         b2 = ax.bar(x - 0.5 * w, op_sub[f"{prefix}_map"] * 100, width=w, color=COLORS["orange"], edgecolor="none", label="OP mAP", zorder=3)
         b3 = ax.bar(x + 0.5 * w, ols_sub[f"{prefix}_r5"] * 100, width=w, color=COLORS["blue"], edgecolor="none", label="OLS R@5", zorder=3)
         b4 = ax.bar(x + 1.5 * w, op_sub[f"{prefix}_r5"] * 100, width=w, color=COLORS["sage"], edgecolor="none", label="OP R@5", zorder=3)
@@ -219,6 +220,7 @@ def build_fig_ablation_centering() -> int:
         ax.set_xticks(x)
         ax.set_xticklabels(labels)
         ax.set_ylim(0, ymax)
+        ax.set_yticks([0, 1, 2, 3, 4])
         ax.set_ylabel("Retrieval Score (%)")
         ax.set_title(title, loc="left", pad=10)
         ax.legend(loc="upper left", ncol=2)
@@ -239,7 +241,7 @@ def build_fig_ablation_pca() -> int:
     fig.subplots_adjust(left=0.06, right=0.985, top=0.90, bottom=0.16, wspace=0.18)
 
     panels = [
-        (axes[0], "a2i", "A. Audio → Image (Fixed Modality Zero-Mean, N = 10,192)", 128, 4.40),
+        (axes[0], "a2i", "A. Audio → Image (Fixed Modality Zero-Mean, N = 10,192)", 128, 4.65),
         (axes[1], "i2a", "B. Image → Audio (Fixed Modality Zero-Mean, N = 10,192)", 384, 4.65),
     ]
 
@@ -256,6 +258,7 @@ def build_fig_ablation_pca() -> int:
         ax.set_xlim(0, 535)
         ax.set_xticks([16, 64, 128, 192, 256, 384, 512])
         ax.set_ylim(0, ymax)
+        ax.set_yticks([0, 1, 2, 3, 4])
         ax.set_xlabel("PCA Subspace Dimension $k$")
         ax.set_ylabel("Retrieval Score (%)")
         ax.set_title(title, loc="left", pad=10)
@@ -286,18 +289,18 @@ def build_fig_ablation_anchors() -> int:
     fo = df[df["sampling"] == "fit_order"].copy()
     rand = df[df["sampling"] == "random"].copy()
 
-    fig, axes = plt.subplots(1, 2, figsize=(13.8, 4.05), dpi=300)
-    fig.subplots_adjust(left=0.06, right=0.985, top=0.90, bottom=0.16, wspace=0.18)
+    fig, axes = plt.subplots(1, 2, figsize=(13.8, 4.35), dpi=300)
+    fig.subplots_adjust(left=0.06, right=0.985, top=0.81, bottom=0.15, wspace=0.18)
 
     panels = [
-        (axes[0], "a2i", "A. Audio → Image (Fixed PCA-128, Modality Zero-Mean)", 4.40),
+        (axes[0], "a2i", "A. Audio → Image (Fixed PCA-128, Modality Zero-Mean)", 4.60),
         (axes[1], "i2a", "B. Image → Audio (Fixed PCA-128, Modality Zero-Mean)", 4.60),
     ]
     xticks = [250, 500, 1000, 2000, 4000, 8000, 10192]
 
     for ax, prefix, title, ymax in panels:
         ax.grid(True, which="major", color=COLORS["grid"], lw=0.75, zorder=0)
-        ax.axvspan(2000, 4000, color=COLORS["peach"], alpha=0.25, zorder=0, label="Saturation zone")
+        ax.axvspan(2000, 4000, color=COLORS["peach"], alpha=0.35, zorder=0, label="Saturation zone (2k–4k)")
 
         for solver, col_map, col_r5, ls_map, mk in [
             ("OP", COLORS["orange"], COLORS["sage"], "-", "o"),
@@ -323,10 +326,13 @@ def build_fig_ablation_anchors() -> int:
         ax.set_ylim(1.1, ymax)
         ax.set_xlabel("Number of Generic Text Anchors $N$ (log scale)")
         ax.set_ylabel("Retrieval Score (%)")
-        ax.set_title(title, loc="left", pad=10)
-        ax.legend(loc="lower right", ncol=2)
+        ax.set_title(title, loc="left", pad=8)
 
-
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(
+        handles, labels, loc="upper center", bbox_to_anchor=(0.52, 0.98),
+        ncol=5, frameon=True, fontsize=8.3, columnspacing=1.2,
+    )
     return save_fig(fig, "fig_exp6_ablation_anchors")
 
 

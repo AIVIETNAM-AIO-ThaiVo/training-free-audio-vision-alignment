@@ -592,17 +592,17 @@ def generate_fig_exp1_modality_gap_geometry() -> int:
             f"Gap/Radius = {cm_anc['gap_to_radius_ratio']:.2f}  |  Centroid L2 = {cm_anc['centroid_l2_distance']:.3f}  (Cones Still Disjoint)",
             "Mapped CLAP Audio (Anchor-Centered)",
             "Target CLIP Image",
-            COLORS["orange"],
+            COLORS["blue"],
             COLORS["sage"],
         ),
         (
             axes[1, 1],
             coords_mod_zero,
             "D. Cross-Modal Mapped Audio vs. CLIP Image (Modality-Aligned)",
-            f"Gap/Radius = {cm_mod['gap_to_radius_ratio']:.2f}  |  Centroid L2 = {cm_mod['centroid_l2_distance']:.3f}  (Cones Merged)",
+            f"Gap/Radius = {cm_mod['gap_to_radius_ratio']:.3f}  |  Centroid L2 = {cm_mod['centroid_l2_distance']:.3f}  (Centroids Aligned in 512-d)",
             "Mapped CLAP Audio (Modality-Centered)",
             "Target CLIP Image (Modality-Centered)",
-            COLORS["orange"],
+            COLORS["blue"],
             COLORS["sage"],
         ),
     ]
@@ -632,7 +632,7 @@ def generate_fig_exp1_modality_gap_geometry() -> int:
         )
         ax.set_xlabel("UMAP-1")
         ax.set_ylabel("UMAP-2")
-        leg = ax.legend(loc="upper right", markerscale=2.0, handletextpad=0.4, borderpad=0.35)
+        leg = ax.legend(loc="upper right", markerscale=2.5, handletextpad=0.45, borderpad=0.4, framealpha=0.96)
         for lh in leg.legend_handles:
             lh.set_alpha(0.95)
 
@@ -662,7 +662,7 @@ def generate_fig_exp2_spectra_and_bounds() -> int:
     curves = [
         ("eig_clap_text", f"CLAP Text (PR = {cs['clap_text_anchors']['effective_rank_pr']:.1f})", COLORS["orange"], "-", 2.2),
         ("eig_clap_audio", f"CLAP Audio (PR = {cs['clap_audio_flickr']['effective_rank_pr']:.1f})", COLORS["blue"], "-", 2.2),
-        ("eig_clip_text", f"CLIP Text (PR = {cs['clip_text_anchors']['effective_rank_pr']:.1f})", COLORS["plum"], "--", 2.0),
+        ("eig_clip_text", f"CLIP Text (PR = {cs['clip_text_anchors']['effective_rank_pr']:.1f})", COLORS["plum"], "--", 2.2),
         ("eig_clip_image", f"CLIP Image (PR = {cs['clip_image_flickr']['effective_rank_pr']:.1f})", COLORS["sage"], "-", 2.2),
     ]
     for key, label, col, ls, lw in curves:
@@ -678,7 +678,7 @@ def generate_fig_exp2_spectra_and_bounds() -> int:
     ax1.set_title("A. Embedding Spectral Anisotropy (512-d Covariance)", pad=10, loc="left")
 
     ax1.text(
-        142, 0.08,
+        154, 0.08,
         "$k = 128$\n(99.1% CLAP var)",
         ha="left", va="center", fontsize=8.3, fontweight="bold", color=COLORS["black"],
         bbox=dict(boxstyle="round,pad=0.28", facecolor=COLORS["peach"], edgecolor="none"),
@@ -692,13 +692,13 @@ def generate_fig_exp2_spectra_and_bounds() -> int:
         "Raw L2\n(512-d)",
         "Anchor-Cent.\n(512-d)",
         "Modality-Cent.\n(512-d)",
-        "PCA-128\nMod.-Cent.",
+        "Modality-Cent.\n(PCA-128)",
     ]
     x = np.arange(len(stages))
     w = 0.25
 
     style_ax(ax2, grid_axis="y")
-    ax2.axvspan(2.55, 3.45, color=COLORS["linen"], alpha=0.90, zorder=0)
+    ax2.axvspan(2.55, 3.45, color=COLORS["peach"], alpha=0.28, zorder=0)
 
     oracle = flk["emp_error_oracle"].values
     trans = flk["emp_error_transferred_W_op"].values
@@ -719,10 +719,10 @@ def generate_fig_exp2_spectra_and_bounds() -> int:
 
     ax2.set_xticks(x)
     ax2.set_xticklabels(stages)
-    ax2.set_ylim(0, 3.65)
+    ax2.set_ylim(0, 3.70)
     ax2.set_ylabel("Squared-L2 Alignment Error / Upper Bound")
     ax2.set_title("B. Maystre et al. (2025) Procrustes Bounds (Flickr-SoundNet)", pad=10, loc="left")
-    ax2.legend(loc="upper right", frameon=True)
+    ax2.legend(loc="upper right", frameon=True, framealpha=1.0)
 
     return save_fig(fig, "fig_exp2_spectra_and_bounds", save_pdf=True, dpi=300)
 
@@ -1119,8 +1119,8 @@ def generate_fig_app_whitening_coral() -> int:
                    label="Baseline: Mod.-Cent. OP (I2A)")
 
         # Curves
-        ax.plot(alphas, w_mod[f"a2i_{mkey}"] * 100, "o-", color=COLORS["orange"], lw=2.0, ms=5, label="Whitening (Mod., A2I)", zorder=4)
-        ax.plot(alphas, w_mod[f"i2a_{mkey}"] * 100, "s-", color=COLORS["blue"], lw=2.0, ms=5, label="Whitening (Mod., I2A)", zorder=4)
+        ax.plot(alphas, w_mod[f"a2i_{mkey}"] * 100, "o-", color=COLORS["orange"], lw=2.0, ms=5.5, mec="#FFFFFF", mew=0.6, label="Whitening (Mod., A2I)", zorder=5)
+        ax.plot(alphas, w_mod[f"i2a_{mkey}"] * 100, "s--", color=COLORS["blue"], lw=2.0, ms=5.0, mec="#FFFFFF", mew=0.6, label="Whitening (Mod., I2A)", zorder=4)
         ax.plot(alphas, c_mod[f"a2i_{mkey}"] * 100, "^--", color=COLORS["ochre"], lw=1.8, ms=5, label="CORAL (Mod., A2I)", zorder=4)
         ax.plot(alphas, c_mod[f"i2a_{mkey}"] * 100, "v--", color=COLORS["sage"], lw=1.8, ms=5, label="CORAL (Mod., I2A)", zorder=4)
         ax.plot(alphas, w_anc[f"a2i_{mkey}"] * 100, "x-.", color=COLORS["stone"], lw=1.5, ms=5, label="Whitening (Anchor, A2I)", zorder=3)
