@@ -26,8 +26,8 @@ This repository accompanies the technical report ***Zero-Parameter, Training-Fre
 3. **Empirical Validation of Procrustes Bounds (Maystre et al., 2025):**  
    PCA-128 truncation with Modality-Mean centering tightens the theoretical Gram-matrix upper bound `sqrt(2D) * delta` from `8.37` down to **`3.49`** while minimizing zero-shot text-bridge transfer error (`1.89 → 1.54`).
 
-4. **Surprising Competitiveness & Cross-Benchmark Generalization (Flickr-SoundNet + AVE):**  
-   Under the verified 1-to-1 **Flickr-SoundNet** (`5,000` pairs) and **AVE** (`4,097` video clips) protocols (C-MCR Table 1), a single closed-form orthogonal rotation computed in **< 2 seconds** from `10,192` LLM-generated generic phrases **outperforms supervised Wav2CLIP** (`11.7M` params, `200k` VGGSound clips) on Flickr-SoundNet (both directions) and AVE A2I (`2.80%`), while **surpassing 134.1M-parameter AudioCLIP** (`1.8M` AudioSet clips) on Flickr-SoundNet A2I (`3.10%`) and across **both** directions on AVE (`0.98%` A2I / `2.50%` I2A mAP).
+4. **Cross-Benchmark Competitiveness (Flickr-SoundNet + AVE):**  
+   Under the verified 1-to-1 **Flickr-SoundNet** (`5,000` pairs) and **AVE** (`4,097` video clips) protocols (C-MCR Table 1), a single closed-form orthogonal rotation computed in **< 2 seconds** from `10,192` LLM-generated generic phrases **outperforms supervised Wav2CLIP** (`11.7M` params, `200k` VGGSound clips) on Flickr-SoundNet (both directions) and AVE A2I (`2.80%`). It also **surpasses 134.1M-parameter AudioCLIP** (`1.8M` AudioSet clips) on Flickr-SoundNet A2I (`3.10%`) and across **both** directions on AVE (`0.98%` A2I / `2.50%` I2A mAP).
 
 ---
 
