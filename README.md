@@ -29,6 +29,9 @@ This repository accompanies the technical report ***Zero-Parameter, Training-Fre
 4. **Cross-Benchmark Competitiveness (Flickr-SoundNet + AVE):**  
    Under the verified 1-to-1 **Flickr-SoundNet** (`5,000` pairs) and **AVE** (`4,097` video clips) protocols (C-MCR Table 1), a single closed-form orthogonal rotation computed in **< 2 seconds** from `10,192` LLM-generated generic phrases **outperforms supervised Wav2CLIP** (`11.7M` params, `200k` VGGSound clips) on Flickr-SoundNet (both directions) and AVE A2I (`2.80%`). It also **surpasses 134.1M-parameter AudioCLIP** (`1.8M` AudioSet clips) on Flickr-SoundNet A2I (`3.10%`) and across **both** directions on AVE (`0.98%` A2I / `2.50%` I2A mAP).
 
+5. **Drop-In Isometric Systems Upgrade (e.g., for LUMA-RAG):**  
+   Recent streaming multimodal RAG systems such as **LUMA-RAG** (Wandre et al., 2025) still rely on *naive, uncentered* 512-d Orthogonal Procrustes between frozen CLAP and CLIP. Replacing that bridge with **Inductive Modality-Mean Centering + PCA-k Orthogonal Procrustes** pairs a 1-Lipschitz PCA projection (`||V_k||_2 = 1`) with an exact k-d orthogonal rotation (`W_k^T W_k = I_k`) to preserve the unit-Lipschitz alignment property behind `Safe@k`, compresses vector-index dimensionality by **`2.7×–4×`** (`k ∈ {128, 192}`), and lifts real-audio retrieval mAP by **`30%–63%`** over naive Uncentered 512-d Procrustes (**Flickr-SoundNet:** `2.06% → 3.35%` A2I [`+62.5%`], `2.41% → 3.62%` I2A [`+50.3%`], disjoint inductive split `2.47% → 3.89%` [`+57.4%`]; **AVE:** `2.51% → 3.27%` A2I [`+30.6%`], `2.41% → 3.47%` I2A [`+44.0%`]).
+
 ---
 
 ## Main Benchmark Results (Flickr-SoundNet 5,000 Pairs & AVE 4,097 Clips, 1-to-1 Protocol)
@@ -62,7 +65,7 @@ Audition all 10 extracted Flickr-SoundNet real `.mp3` audio queries and inspect 
 ├── report/
 │   ├── audio_image_alignment_report.pdf   # Compiled 17-page NeurIPS-style preprint
 │   ├── audio_image_alignment_report.tex   # Primary LaTeX manuscript source
-│   ├── references.bib                     # 18 programmatically verified BibTeX entries
+│   ├── references.bib                     # 19 programmatically verified BibTeX entries
 │   └── figures/                           # Publication vector PDF/SVG & 300-DPI PNG figures
 ├── docs/
 │   └── index.html                         # GitHub Pages interactive audio-image demo
