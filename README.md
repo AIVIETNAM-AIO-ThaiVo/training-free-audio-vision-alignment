@@ -1,6 +1,6 @@
 # Zero-Parameter, Training-Free Audio–Vision Alignment: Bridging CLAP and CLIP
 
-[![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(14%20pages)-B85435?style=flat-square)](report/audio_image_alignment_report.pdf)
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(17%20pages)-B85435?style=flat-square)](report/audio_image_alignment_report.pdf)
 [![Interactive Audio Demo](https://img.shields.io/badge/Interactive%20Demo-Listen%20%26%20Inspect-2E6F4E?style=flat-square)](https://aivietnam-aio-thaivo.github.io/training-free-audio-vision-alignment/)
 [![Models](https://img.shields.io/badge/Encoders-LAION--CLAP%20%2B%20CLIP%20ViT--B%2F32-1D5B9B?style=flat-square)](https://huggingface.co/laion/clap-htsat-unfused)
 
@@ -26,21 +26,22 @@ This repository accompanies the technical report ***Zero-Parameter, Training-Fre
 3. **Empirical Validation of Procrustes Bounds (Maystre et al., 2025):**  
    PCA-128 truncation with Modality-Mean centering tightens the theoretical Gram-matrix upper bound `sqrt(2D) * delta` from `8.37` down to **`3.49`** while minimizing zero-shot text-bridge transfer error (`1.89 → 1.54`).
 
-4. **Surprising Competitiveness Against Trained Deep Learning Baselines:**  
-   Under the verified 5,000-pair 1-to-1 **Flickr-SoundNet** protocol (C-MCR Table 1), a single closed-form orthogonal rotation computed in **< 2 seconds** from `10,192` LLM-generated generic phrases **outperforms both supervised Wav2CLIP** (`11.7M` params, `200k` VGGSound clips) and **134.1M-parameter AudioCLIP on A2I** (`1.8M` AudioSet clips).
+4. **Surprising Competitiveness & Cross-Benchmark Generalization (Flickr-SoundNet + AVE):**  
+   Under the verified 1-to-1 **Flickr-SoundNet** (`5,000` pairs) and **AVE** (`4,097` video clips) protocols (C-MCR Table 1), a single closed-form orthogonal rotation computed in **< 2 seconds** from `10,192` LLM-generated generic phrases **outperforms supervised Wav2CLIP** (`11.7M` params, `200k` VGGSound clips) on Flickr-SoundNet (both directions) and AVE A2I (`2.80%`), while **surpassing 134.1M-parameter AudioCLIP** (`1.8M` AudioSet clips) on Flickr-SoundNet A2I (`3.10%`) and across **both** directions on AVE (`0.98%` A2I / `2.50%` I2A mAP).
 
 ---
 
-## Main Benchmark Results (5,000 Flickr-SoundNet Pairs, 1-to-1 Protocol)
+## Main Benchmark Results (Flickr-SoundNet 5,000 Pairs & AVE 4,097 Clips, 1-to-1 Protocol)
 
-| Model | Supervision / Bridge | Trainable Params | A2I R@1 (%) | A2I R@5 (%) | A2I mAP (%) | I2A R@1 (%) | I2A R@5 (%) | I2A mAP (%) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Random Baseline | — | — | 0.02 | 0.06 | 0.17 | 0.02 | 0.06 | 0.17 |
-| Wav2CLIP (ICASSP 2022) | Paired A–V (200k VGGSound) | 11.7M | 0.58 | 3.16 | 2.52 | 1.12 | 4.34 | 3.47 |
-| AudioCLIP (ICASSP 2022) | Paired A–V–T (1.8M AudioSet) | 134.1M | 1.00 | 4.02 | 3.10 | 1.58 | 5.92 | 4.43 |
-| C-MCR (NeurIPS 2023) | Text-bridged MLP (2.33M txt) | 2.1M | 1.38 | 5.40 | 4.57 | 1.58 | 5.98 | 4.92 |
-| **Proposed: OP PCA-128 (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | **1.06** | **3.58** | **3.35** | 0.90 | 3.82 | 3.39 |
-| **Proposed: OP 512-d (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | 0.80 | 3.44 | 3.12 | **0.98** | **4.10** | **3.60** |
+| Model | Supervision / Bridge | Params | Flickr A2I R@1 / R@5 / mAP (%) | Flickr I2A R@1 / R@5 / mAP (%) | AVE A2I R@1 / R@5 / mAP (%) | AVE I2A R@1 / R@5 / mAP (%) |
+|---|---|---:|---:|---:|---:|---:|
+| Random Baseline | — | — | 0.02 / 0.06 / 0.17 | 0.02 / 0.06 / 0.17 | 0.02 / 0.12 / 0.25 | 0.02 / 0.12 / 0.25 |
+| Wav2CLIP (ICASSP 2022) | Paired A–V (200k VGGSound) | 11.7M | 0.58 / 3.16 / 2.52 | 1.12 / 4.34 / 3.47 | 0.76 / 3.08 / 2.80 | 1.14 / 4.42 / 4.01 |
+| AudioCLIP (ICASSP 2022) | Paired A–V–T (1.8M AudioSet) | 134.1M | 1.00 / 4.02 / 3.10 | 1.58 / 5.92 / 4.43 | 0.22 / 0.85 / 0.98 | 1.00 / 2.83 / 2.50 |
+| C-MCR (NeurIPS 2023) | Text-bridged MLP (2.33M txt) | 2.1M | 1.38 / 5.40 / 4.57 | 1.58 / 5.98 / 4.92 | 1.25 / 4.54 / 4.11 | 1.25 / 4.44 / 4.13 |
+| **Proposed: OP PCA-128 (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | **1.06** / 3.58 / **3.35** | 0.90 / 3.82 / 3.39 | **0.85** / 3.64 / 3.24 | 0.63 / 3.56 / 3.16 |
+| **Proposed: OP PCA-192 (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | 0.74 / **3.70** / 3.20 | **1.02** / 3.98 / **3.62** | 0.73 / **4.00** / **3.27** | 0.98 / **3.88** / **3.47** |
+| **Proposed: OP 512-d (Mod. Mean)** | **Text-bridged SVD (10k txt)** | **0** | 0.80 / 3.44 / 3.12 | 0.98 / **4.10** / 3.60 | 0.63 / 3.56 / 3.08 | **1.00** / 3.83 / 3.43 |
 
 ---
 
@@ -59,9 +60,9 @@ Audition all 10 extracted Flickr-SoundNet real `.mp3` audio queries and inspect 
 ```text
 .
 ├── report/
-│   ├── audio_image_alignment_report.pdf   # Compiled 14-page NeurIPS-style preprint
+│   ├── audio_image_alignment_report.pdf   # Compiled 17-page NeurIPS-style preprint
 │   ├── audio_image_alignment_report.tex   # Primary LaTeX manuscript source
-│   ├── references.bib                     # 17 programmatically verified BibTeX entries
+│   ├── references.bib                     # 18 programmatically verified BibTeX entries
 │   └── figures/                           # Publication vector PDF/SVG & 300-DPI PNG figures
 ├── docs/
 │   └── index.html                         # GitHub Pages interactive audio-image demo

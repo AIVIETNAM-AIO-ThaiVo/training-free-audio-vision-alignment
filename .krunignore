@@ -3,6 +3,7 @@
 outputs/
 figures/
 report/
+docs/
 pdf_preview/
 notebooks/
 data/
