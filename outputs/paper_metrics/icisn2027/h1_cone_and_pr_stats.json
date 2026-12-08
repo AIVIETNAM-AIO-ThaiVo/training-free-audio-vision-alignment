@@ -1,0 +1,76 @@
+{
+  "clap_text_anchors": {
+    "mean_vector_norm": 0.4582138657569885,
+    "mean_pairwise_cosine": 0.210372194647789,
+    "std_pairwise_cosine": 0.2820003926753998,
+    "effective_rank_pr": 12.055020805152896,
+    "effective_rank_entropy": 30.214990987088477,
+    "top10_var_ratio": 0.6184619733177642,
+    "top50_var_ratio": 0.9529714545670791
+  },
+  "clap_audio_flickr": {
+    "mean_vector_norm": 0.6379633545875549,
+    "mean_pairwise_cosine": 0.4071751534938812,
+    "std_pairwise_cosine": 0.15102900564670563,
+    "effective_rank_pr": 24.327382702104636,
+    "effective_rank_entropy": 42.37198847007643,
+    "top10_var_ratio": 0.5509654514381934,
+    "top50_var_ratio": 0.9363735100472352
+  },
+  "clap_audio_ave": {
+    "mean_vector_norm": 0.44902628660202026,
+    "mean_pairwise_cosine": 0.20204392075538635,
+    "std_pairwise_cosine": 0.20392103493213654,
+    "effective_rank_pr": 21.558695555520664,
+    "effective_rank_entropy": 39.77777481834337,
+    "top10_var_ratio": 0.5664586418191917,
+    "top50_var_ratio": 0.9397126164586511
+  },
+  "clip_text_anchors": {
+    "mean_vector_norm": 0.8249659538269043,
+    "mean_pairwise_cosine": 0.6797228455543518,
+    "std_pairwise_cosine": 0.07652245461940765,
+    "effective_rank_pr": 38.68035033286136,
+    "effective_rank_entropy": 111.66104876202779,
+    "top10_var_ratio": 0.37666870880402614,
+    "top50_var_ratio": 0.6866594743674226
+  },
+  "clip_image_flickr": {
+    "mean_vector_norm": 0.7169516086578369,
+    "mean_pairwise_cosine": 0.5138340592384338,
+    "std_pairwise_cosine": 0.09120079129934311,
+    "effective_rank_pr": 61.384823022298846,
+    "effective_rank_entropy": 149.90609955607565,
+    "top10_var_ratio": 0.3256059822041285,
+    "top50_var_ratio": 0.6351822622971984
+  },
+  "clip_image_ave": {
+    "mean_vector_norm": 0.7391825318336487,
+    "mean_pairwise_cosine": 0.545528769493103,
+    "std_pairwise_cosine": 0.10999809205532074,
+    "effective_rank_pr": 33.20649706255401,
+    "effective_rank_entropy": 105.19314620602259,
+    "top10_var_ratio": 0.41909953338021694,
+    "top50_var_ratio": 0.7058505599922809
+  },
+  "flickr_uncentered_512_gap": {
+    "centroid_l2": 0.9161162376403809,
+    "gap_to_radius": 1.2551615040822215
+  },
+  "flickr_anchor_512_gap": {
+    "centroid_l2": 0.9409825801849365,
+    "gap_to_radius": 1.4774892561458297
+  },
+  "flickr_modzero_512_gap": {
+    "centroid_l2": 0.03174757957458496,
+    "gap_to_radius": 0.03175507770417883
+  },
+  "ave_uncentered_512_gap": {
+    "centroid_l2": 0.837594211101532,
+    "gap_to_radius": 1.0750430600567915
+  },
+  "ave_modzero_512_gap": {
+    "centroid_l2": 0.039415329694747925,
+    "gap_to_radius": 0.03943058396605075
+  }
+}

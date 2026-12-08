@@ -1,5 +1,9 @@
 .krun/
 .tools/
+_archive/
+_shared/
+_tools/
+SDF Proposal/
 outputs/
 figures/
 report/

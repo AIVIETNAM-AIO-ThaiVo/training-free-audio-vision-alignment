@@ -1,0 +1,228 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=green!40!black,urlcolor=blue!55!black]{hyperref}
+\def\UrlBreaks{\do\/\do\-\do\.}
+
+\begin{document}
+
+\title{Audio--Image Retrieval Without Pairs: Training-Free CLAP--CLIP Alignment from Text Anchors}
+\titlerunning{Training-Free CLAP--CLIP Alignment from Text Anchors}
+\author{Vo Huynh Quoc Thai}
+\authorrunning{V. H. Q. Thai}
+\institute{Fulbright University Vietnam \\
+\email{thai.vo.250035@student.fulbright.edu.vn}}
+\maketitle
+
+\begin{abstract}
+Contrastive encoders align images with text (CLIP) and audio with text (CLAP), but not audio with images. Existing bridges train on paired audio--image data or learn projectors. A map fitted on text must also transfer to audio and image embeddings despite the modality gap, which leaves the two modalities offset and concentrates nearest-neighbor retrieval on a few hub items. I propose a training-free bridge between frozen CLAP and CLIP built from $10{,}192$ synthetic text anchors. First, I center each modality, using anchor means at fit time and the means of a small unlabeled buffer at inference. Second, I project both spaces onto the top-$k$ singular vectors of the centered anchor cross-covariance (xcov-$k$), which gives the same scores as Orthogonal Procrustes at full rank. Fitting needs one singular value decomposition and no trainable parameters, and takes $0.21$\,s on a CPU. I evaluate audio-to-image (A2I) and image-to-audio (I2A) retrieval on Flickr-SoundNet and AVE against three trained models. Over an uncentered Procrustes map, the method raises mean average precision (mAP) by $1.03$--$1.39$ points in both directions on both benchmarks, and A2I mAP exceeds that of Wav2CLIP and AudioCLIP, while the trained C-MCR remains better on every metric. Centering carries most of the gain and reduces hubness, and about $100$ unlabeled samples suffice to estimate the centroids; the projection adds a smaller gain for A2I only. Code to reproduce the results: \href{https://github.com/AIVIETNAM-AIO-ThaiVo/training-free-audio-vision-alignment}{GitHub}.
+\keywords{Audio--image retrieval \and Training-free alignment \and CLIP \and CLAP \and Orthogonal Procrustes}
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Contrastive pretraining yields one embedding space for images and text~\cite{radford2021learning} and another for audio and text~\cite{wu2023large}, and neither model sees audio and images together. Existing bridges train on paired data~\cite{wu2022wav2clip,guzhov2022audioclip}, connect frozen models through text with learned projectors~\cite{wang2023connecting}, or align spaces from anchors without training~\cite{conneau2018word,moschella2023relative,norelli2023asif}.
+
+Four problems arise when a training-free map must bridge CLAP and CLIP. First, audio and images share no paired data, so text is the only bridge, and a map fitted on text embeddings must transfer to audio and image embeddings (Sec.~\ref{sec:main_results}). Second, each encoder places its modality in a narrow cone, which leaves a gap between modalities~\cite{liang2022mind}. After a rotation, the mapped audio and image clouds remain offset, with centroids $0.916$ apart on Flickr-5k and $0.838$ on AVE (Sec.~\ref{sec:analysis}). Third, this offset creates hubs~\cite{radovanovic2010hubs}: a few gallery items attract many nearest-neighbor votes, measured by the skewness of how often an item is ranked in the top $10$ (Sec.~\ref{sec:analysis}). Fourth, the cross-covariance of the anchor embeddings concentrates its energy in few directions, the first $21$ holding $99\%$ of it, so the number of directions the map should keep is open (Sec.~\ref{sec:analysis}, Table~\ref{tab:ablation}).
+
+I address these with a training-free pipeline (Fig.~\ref{fig:pipeline}). Frozen CLAP and CLIP text encoders embed $N = 10{,}192$ synthetic English phrases into two anchor matrices. I subtract per-modality means: the anchor means at fit time and the means of an unlabeled buffer of audio or image samples at inference. The SVD of the centered anchor cross-covariance gives pairs of singular vectors, and keeping the top $k$ pairs defines the rank-$k$ projection xcov-$k$, which is the PLS-SVD projection~\cite{wegelin2000survey,tucker1958interbattery} and reproduces the Orthogonal Procrustes scores~\cite{schonemann1966generalized} at full rank. Audio and images are projected and compared by cosine similarity. Nothing is trained and no paired audio--image data is used; the method needs a text anchor set and unlabeled in-domain samples of each modality. C-MCR learns its projectors by training and stores unpaired image and audio embeddings, whereas here the projections come from a single SVD of text-anchor embeddings. The CLAP--CLIP bridge of~\cite{wandre2025lumarag} fits Procrustes and describes neither centering nor truncation; I add both steps. On Flickr-SoundNet~\cite{aytar2016soundnet,senocak2018learning} and AVE~\cite{tian2018audio}, the method raises mAP over an uncentered Procrustes map by $1.03$--$1.39$ percentage points (pp) on all four tracks and exceeds Wav2CLIP and AudioCLIP on A2I, but C-MCR is better on every metric (Sec.~\ref{sec:main_results}, Table~\ref{tab:main}). These numbers use the evaluation set as the unlabeled buffer; a disjoint buffer of $100$ samples matches the transductive result within one standard deviation on Flickr-4k (Sec.~\ref{sec:analysis}).
+
+My contributions are as follows.
+\begin{itemize}
+\item A training-free A2I and I2A pipeline that combines modality-mean centering from an unlabeled buffer with a rank-$k$ projection fitted on text anchors across two frozen encoders, and needs no paired audio--image data (Sec.~\ref{sec:main_results}, Table~\ref{tab:main}).
+\item Evidence that centering carries most of the gain and reduces hubness, and that about $100$ unlabeled samples suffice to estimate the centroids within one distribution (Sec.~\ref{sec:analysis}, Fig.~\ref{fig:analysis}a,b).
+\item Evidence that the rank-$k$ projection adds a smaller gain for A2I only, with $k$ chosen on the evaluation sets (Secs.~\ref{sec:analysis}--\ref{sec:ablation}, Table~\ref{tab:ablation}).
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related_work}
+
+\paragraph{Connecting multimodal contrastive representations.}
+Contrastive encoders such as CLIP~\cite{radford2021learning} and LAION-CLAP~\cite{wu2023large} learn image--text and audio--text spaces from paired data, and several works connect such spaces to relate modalities that no single model pairs. Wav2CLIP~\cite{wu2022wav2clip} and AudioCLIP~\cite{guzhov2022audioclip} train audio encoders on audio--image data, and ImageBind~\cite{girdhar2023imagebind} binds six modalities to images. C-MCR~\cite{wang2023connecting} and Ex-MCR~\cite{zhang2024extending} need no audio--image pairs: they connect frozen encoders through text with trained projectors, and C-MCR uses $2.33$M text anchors plus stored embeddings of unpaired images and audio. I use the same encoder families and text bridge as C-MCR, but obtain the projections from an SVD of $10{,}192$ anchor embeddings and replace the stored embeddings by a small unlabeled buffer.
+
+\paragraph{Training-free alignment from anchors.}
+Closed-form alignment from corresponding anchors takes several forms. Orthogonal Procrustes~\cite{schonemann1966generalized} maps word embeddings between languages~\cite{conneau2018word}, relative representations describe each sample by its cosine similarity to shared anchors~\cite{moschella2023relative}, and PLS-SVD~\cite{tucker1958interbattery,wegelin2000survey} projects two sets of variables onto the singular vectors of their cross-covariance. For image--text encoders, Choi et al.~\cite{choi2023crossmodal} fit least-squares and Procrustes maps on $29{,}783$ Flickr30K pairs, and ASIF~\cite{norelli2023asif} represents inputs by their similarity to $1.6$M stored image--caption pairs. In contrast, SOTAlign~\cite{roschmann2026sotalign} trains alignment layers on $10$k pairs and unpaired samples, and Schnaus et al.~\cite{schnaus2026rosetta} align unpaired embeddings by Wasserstein Procrustes after centering each side. LUMA-RAG~\cite{wandre2025lumarag} fits Procrustes between CLAP and CLIP in a streaming index and describes neither centering nor truncation. Procrustes and PLS-SVD are thus existing tools; I combine a rank-$k$ PLS-SVD projection with centering for text-anchored CLAP--CLIP retrieval.
+
+\paragraph{Modality gap and hubness.}
+Liang et al.~\cite{liang2022mind} attribute the modality gap to a narrow-cone effect that contrastive training preserves. Later work reduces it during training~\cite{yaras2024explaining}, by post-processing~\cite{role2025fill}, or with GR-CLIP, which subtracts per-modality mean embeddings in mixed-modality search~\cite{li2025closing}. COMET~\cite{zhu2026comet} finds that the mean explains the audio--text gap of CLAP only in part and applies centering with a top-$100$ PLS-SVD projection of CLAP's own audio and text embeddings. Hubness~\cite{radovanovic2010hubs} is countered by centering the data before taking inner products~\cite{suzuki2013centering}, by CSLS~\cite{conneau2018word}, and by nearest-neighbor normalization~\cite{chowdhury2024nnn}; Sato et al.~\cite{sato2026modality} show that over-correcting the gap in CLIP concentrates predictions on few classes. Mean centering and PLS-SVD truncation thus exist for single models. I apply both across two encoders connected through text anchors, estimate the centroids from an unlabeled buffer of $10$ to $1{,}000$ samples, and score with plain cosine.
+
+
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Overview}
+I retrieve images from audio (A2I) and audio from images (I2A) without paired audio--image data or training. I center each modality with means estimated from unlabeled samples, and I align frozen CLAP and CLIP embeddings with a rank-$k$ projection obtained from the SVD of their text-anchor cross-covariance, which I call xcov-$k$ (Fig.~\ref{fig:pipeline}).
+
+\subsection{Problem Definition and Notation}
+Bold lowercase denotes row vectors and bold uppercase denotes matrices. The CLAP audio and text encoders $f_a, g_a$ and the CLIP image and text encoders $f_v, g_v$ are frozen and output $\ell_2$-normalized vectors in $\mathbb{R}^d$ with $d = 512$. Let $\mathcal{T} = \{t_1, \dots, t_N\}$ be $N = 10{,}192$ text anchors. At inference, an audio embedding $\mathbf{a} = f_a(\cdot)$ and an image embedding $\mathbf{v} = f_v(\cdot)$ are compared by a score $s(\mathbf{a}, \mathbf{v})$ that should rank the paired item first, and an unpaired, unlabeled buffer of $N_{\text{cal}}$ samples per modality is available.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_icisn_pipeline.pdf}
+\caption{Pipeline: centering + xcov-$k$. \emph{Fit time} (top, once) uses only text anchors. \emph{Inference time} (bottom) uses unlabeled buffer centroids, queries, and gallery. Gray: frozen encoders; orange: fitted projections. A2I is shown; I2A swaps query and gallery.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Anchor Encoding}
+Both text encoders embed each anchor into $\mathbf{X} = [g_a(t_i)]_{i=1}^{N}$ and $\mathbf{Y} = [g_v(t_i)]_{i=1}^{N}$, both in $\mathbb{R}^{N \times d}$. Row $i$ of both matrices describes the same phrase, which gives the correspondence between the two spaces that audio and images lack. The map is fitted on text but applied to audio and images, which assumes the relation carries over (Sec.~\ref{sec:main_results}).
+
+\subsection{Modality-Mean Centering}
+Both encoders place each modality in a narrow cone, which offsets the audio and image clouds~\cite{liang2022mind}; I subtract means to remove the offset. At fit time, the anchor means are
+\begin{equation}
+\boldsymbol{\mu}_X = \tfrac{1}{N}\mathbf{1}^\top \mathbf{X}, \quad \boldsymbol{\mu}_Y = \tfrac{1}{N}\mathbf{1}^\top \mathbf{Y}, \quad \mathbf{X}_c = \mathbf{X} - \mathbf{1}\boldsymbol{\mu}_X, \quad \mathbf{Y}_c = \mathbf{Y} - \mathbf{1}\boldsymbol{\mu}_Y,
+\label{eq:center_fit}
+\end{equation}
+with $\mathbf{1} \in \mathbb{R}^{N}$ the all-ones vector. At inference, the centroids $\boldsymbol{\mu}_a, \boldsymbol{\mu}_v \in \mathbb{R}^{d}$ are the means of $f_a$ and $f_v$ over the $N_{\text{cal}}$ buffer samples of each modality, and queries and gallery items are centered with them. Audio and image offsets can only be estimated from unlabeled samples of each modality, so the method needs such samples.
+
+\subsection{Cross-Covariance Alignment and Rank-$k$ Truncation}
+The alignment is the SVD of the centered cross-covariance,
+\begin{equation}
+\mathbf{X}_c^\top \mathbf{Y}_c = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top, \qquad \mathbf{U}, \mathbf{V} \in \mathbb{R}^{d \times d},
+\label{eq:svd}
+\end{equation}
+whose singular vectors pair CLAP and CLIP text directions that co-vary across anchors. The Orthogonal Procrustes map is $\mathbf{W} = \mathbf{U}\mathbf{V}^\top$~\cite{schonemann1966generalized}. Keeping the first $k$ columns, $\mathbf{U}_k, \mathbf{V}_k \in \mathbb{R}^{d \times k}$, gives the rank-$k$ truncation known as PLS-SVD~\cite{wegelin2000survey,tucker1958interbattery}; $k$ is set in Sec.~\ref{sec:exp_setting}. Truncation drops the directions along which the two text spaces share the least variation; Sec.~\ref{sec:analysis} tests whether removing them helps retrieval. Because $\mathbf{U}$ and $\mathbf{V}$ are orthogonal, for $k = d$ and any $\mathbf{x}, \mathbf{y} \in \mathbb{R}^d$ it holds that $(\mathbf{x}\mathbf{U})(\mathbf{y}\mathbf{V})^\top = \mathbf{x}\mathbf{W}\mathbf{y}^\top$ and $\|\mathbf{x}\mathbf{U}\| = \|\mathbf{x}\mathbf{W}\| = \|\mathbf{x}\|$, so the cosine of $\mathbf{x}\mathbf{U}$ and $\mathbf{y}\mathbf{V}$ equals that of $\mathbf{x}\mathbf{W}$ and $\mathbf{y}$, which reproduces the full Procrustes scores.
+
+\subsection{Retrieval Scoring}
+Retrieval uses the cosine of the centered, projected embeddings,
+\begin{equation}
+s(\mathbf{a}, \mathbf{v}) = \cos\!\big((\mathbf{a} - \boldsymbol{\mu}_a)\mathbf{U}_k,\; (\mathbf{v} - \boldsymbol{\mu}_v)\mathbf{V}_k\big).
+\label{eq:score}
+\end{equation}
+I apply no $\ell_2$ normalization after centering, for anchors or for queries; the cosine normalizes after the projection. A2I ranks gallery images by $s(\mathbf{a}, \cdot)$ for an audio query, and I2A ranks gallery audio by $s(\cdot, \mathbf{v})$ for an image query, with the same $k$, $\mathbf{U}_k$, and $\mathbf{V}_k$ in both directions. Fitting needs one $d \times d$ SVD, and inference one centering and one projection per embedding.
+
+% Numbers in this section are produced by:
+%   py -m src.compute_icisn_xcov_paper     -> outputs/paper_metrics/icisn2027/xcovpaper_*.{csv,json}
+%   (hubness / centering panel: py -m src.compute_icisn_final -> final_h1_*)
+%   py scripts/build_icisn_figures.py      -> report/icisn2027/figures/fig_icisn_analysis_final.pdf
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental Setting}
+\label{sec:exp_setting}
+
+{\sloppy\noindent\textbf{Text Dataset.}
+I synthesize $N = 10{,}192$ unique English phrases using ChatGPT, covering $16$ everyday audio--visual semantic families. No downstream audio--visual benchmark captions are included. All phrases are encoded by the frozen text encoders of CLAP and CLIP into $\ell_2$-normalized anchor matrices $\mathbf{X}, \mathbf{Y} \in \mathbb{R}^{N \times 512}$.\par}
+
+\smallskip
+\noindent\textbf{Audio and Image Backbones.}
+I use frozen pre-trained CLIP ViT-B/32~\cite{radford2021learning} and LAION-CLAP (\texttt{clap-htsat-unfused})~\cite{wu2023large}, both projecting inputs into $512$-dimensional $\ell_2$-normalized embeddings.
+
+\smallskip
+\noindent\textbf{Benchmarks and Metrics.}
+I evaluate one-to-one retrieval over all $5{,}000$ pairs of Flickr-SoundNet~\cite{aytar2016soundnet,senocak2018learning} (Flickr-5k) and all $4{,}097$ clips of AVE~\cite{tian2018audio} (images: mean of $5$ CLIP frame embeddings). I report audio-to-image (A2I) and image-to-audio (I2A) R@1, R@5, and mAP (\%, $\uparrow$; equal to mean reciprocal rank here). Significance uses a paired sign-flip permutation test on per-query reciprocal ranks ($10{,}000$ resamples); $\pm$ is the bootstrap std over queries ($1{,}000$ resamples).
+
+\smallskip
+\noindent\textbf{Implementation Details.}
+I subtract text-anchor centroids during fitting and unlabeled per-modality calibration centroids at inference~\cite{li2025closing,suzuki2013centering}. In Table~\ref{tab:main}, the calibration set is the unlabeled evaluation set itself; Sec.~\ref{sec:analysis} uses a disjoint buffer. The alignment is a rank-$k$ truncation of Orthogonal Procrustes~\cite{schonemann1966generalized}, i.e., the PLS-SVD projection~\cite{wegelin2000survey,tucker1958interbattery}: audio and image are projected on the top-$k$ singular vectors of the centered-anchor cross-covariance, and $k = 512$ recovers full Procrustes. I select one $k$ from $\{16, 32, 64, 128, 192, 256, 512\}$ by mAP averaged over both benchmarks and both directions, which gives $k = 128$ (A2I alone would pick $k = 64$, $3.51$ vs.\ $3.49$). Retrieval uses cosine similarity, and the fit takes $0.21 \pm 0.04$\,s on a single Intel Core Ultra 7 155H CPU.
+
+\subsection{Main Results}
+\label{sec:main_results}
+
+\begin{table}[H]
+\centering
+\caption{Zero-shot retrieval (\%, $\uparrow$) on Flickr-5k and AVE. $\dagger$: copied from~\cite{wang2023connecting}. \textbf{Bold}: best; \underline{underline}: second best.}
+\label{tab:main}
+\vspace{-4pt}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcc*{12}{r}@{}}
+\toprule
+\multirow{2}{*}{Method} & \multirow{2}{*}{Params} & \multirow{2}{*}{Bridge data} & \multicolumn{3}{c}{Flickr-5k A2I} & \multicolumn{3}{c}{Flickr-5k I2A} & \multicolumn{3}{c}{AVE A2I} & \multicolumn{3}{c}{AVE I2A} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}\cmidrule(lr){13-15}
+ & & & R@1 & R@5 & mAP & R@1 & R@5 & mAP & R@1 & R@5 & mAP & R@1 & R@5 & mAP \\
+\midrule
+Wav2CLIP$^\dagger$~\cite{wu2022wav2clip} & 11.7M & 200k A--V & 0.58 & 3.16 & 2.52 & 1.12 & 4.34 & 3.47 & 0.76 & 3.08 & 2.80 & \underline{1.14} & \underline{4.42} & \underline{4.01} \\
+AudioCLIP$^\dagger$~\cite{guzhov2022audioclip} & 134.1M & 1.8M A--V--T & \underline{1.00} & \underline{4.02} & 3.10 & \textbf{1.58} & \underline{5.92} & \underline{4.43} & 0.22 & 0.85 & 0.98 & 1.00 & 2.83 & 2.50 \\
+C-MCR$^\dagger$~\cite{wang2023connecting} & 2.1M & 2.33M text & \textbf{1.38} & \textbf{5.40} & \textbf{4.57} & \textbf{1.58} & \textbf{5.98} & \textbf{4.92} & \textbf{1.25} & \textbf{4.54} & \textbf{4.11} & \textbf{1.25} & \textbf{4.44} & \textbf{4.13} \\
+\midrule
+Naive OP (uncentered, 512-d) & 0 & 10.2k text & 0.44 & 2.04 & 2.06 & 0.60 & 2.64 & 2.41 & 0.63 & 2.34 & 2.51 & 0.63 & 2.61 & 2.41 \\
+Proposed (centering + xcov-$k$) & 0 & 10.2k text & 0.94 & 3.96 & \underline{3.45} & \underline{1.22} & 4.02 & 3.76 & \underline{1.03} & \underline{3.83} & \underline{3.54} & 1.07 & 4.08 & 3.55 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{-8pt}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.64\linewidth]{figures/fig_icisn_qualitative_final.pdf}
+\vspace{-6pt}
+\caption{Visualization of audio-to-image retrieval on Flickr-SoundNet.}
+\label{fig:qual}
+\vspace{-12pt}
+\end{figure}
+
+Table~\ref{tab:main} compares centering + xcov-$k$ with Naive OP, an uncentered $512$-d Procrustes map fitted on the same anchors, and with three trained models. Centering + xcov-$k$ raises mAP over Naive OP on all four tracks: from $2.06$ to $3.45$ ($+1.39$\,pp) and $2.41$ to $3.76$ ($+1.35$\,pp) on Flickr-5k A2I/I2A, and from $2.51$ to $3.54$ ($+1.03$\,pp) and $2.41$ to $3.55$ ($+1.14$\,pp) on AVE ($p \le 10^{-4}$ each; bootstrap std $0.16$--$0.19$\,pp). Its A2I mAP is higher than that of Wav2CLIP and AudioCLIP on both benchmarks. For I2A, it is higher than Wav2CLIP on Flickr-5k ($3.76$ vs.\ $3.47$) and AudioCLIP on AVE ($3.55$ vs.\ $2.50$), but lower than AudioCLIP on Flickr-5k ($4.43$) and Wav2CLIP on AVE ($4.01$). C-MCR is best on every metric, by $0.57$--$1.16$\,pp mAP; without per-query results I cannot test gaps to copied baselines. Figure~\ref{fig:qual} shows three selected A2I queries, where the paired image ranks first, third, and fourth.
+
+\subsection{Result Analysis}
+\label{sec:analysis}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_icisn_analysis_final.pdf}
+\vspace{-14pt}
+\caption{(a) Hubness skewness before and after centering ($k{=}512$). (b) mAP vs.\ calibration size $N_{\text{cal}}$ ($5$ splits, $\pm$ std). (c) Singular values of the centered-anchor cross-covariance. (d) mAP vs.\ subspace dimension $k$.}
+\label{fig:analysis}
+\vspace{-10pt}
+\end{figure}
+
+\noindent\textbf{Centering removes most of the hubness caused by the modality gap.}
+Both encoders place each modality in a narrow cone~\cite{liang2022mind}, so after rotation the mapped audio and image clouds are offset: their centroids lie $0.916$ apart on Flickr-5k and $0.838$ on AVE, so a few gallery items attract many nearest-neighbor votes. I measure this with the skewness of $N_{10}$, the number of queries that rank an item in their top $10$. Removing the modality means at $k = 512$ shrinks the centroid distance to $0.032$/$0.039$ and lowers the skewness on all four tracks (Fig.~\ref{fig:analysis}a): from $10.43$/$9.48$ to $3.92$/$2.92$ (A2I/I2A) on Flickr-5k and from $6.47$/$7.90$ to $4.42$/$4.98$ on AVE. This step alone adds $+1.06$/$+1.19$\,pp mAP on Flickr-5k and $+0.58$/$+1.02$\,pp on AVE ($p \le 2 \times 10^{-4}$), which is $56$--$90\%$ of the gain in Table~\ref{tab:main}. Centering does not remove all hubness, however: skewness stays between $2.92$ and $4.98$. The uncentered variant also uses a rotation fitted on uncentered anchors, so this comparison changes the map as well as the shift.
+
+\smallskip
+\noindent\textbf{A hundred unlabeled samples are enough to estimate the centroids.}
+Centering is only practical if the modality means can be estimated without the test set. A centroid is a first moment, so its estimation error should shrink at $O(1/\sqrt{N_{\text{cal}}})$; the measured audio error is $0.234$, $0.080$, and $0.029$ at $N_{\text{cal}} = 10$, $100$, and $1{,}000$. Figure~\ref{fig:analysis}b agrees with this. On Flickr-4k (a fixed $4{,}000$-item test gallery), $10$ disjoint samples already raise mAP from $2.47 \pm 0.05$ (uncentered) to $3.85 \pm 0.18$ for A2I and from $2.83 \pm 0.02$ to $4.04 \pm 0.21$ for I2A. With $100$ samples, mAP reaches $4.06 \pm 0.07$/$4.37 \pm 0.04$, within one std of the transductive oracle ($4.05 \pm 0.09$/$4.39 \pm 0.04$). This holds when the buffer and the test set come from the same distribution; I did not test calibration across domains.
+
+\smallskip
+\noindent\textbf{Truncating the low-energy tail helps A2I.}
+The singular values of the centered-anchor cross-covariance decay quickly (Fig.~\ref{fig:analysis}c): the first $21$ directions hold $99\%$ of the squared singular energy, and $\sigma_{128}/\sigma_1 = 1.2 \times 10^{-3}$. Yet mAP peaks at $k = 64$--$128$ rather than near $21$ and falls toward $k = 512$ (Fig.~\ref{fig:analysis}d), so the alignment uses far more directions than the $99\%$ subspace while the lowest-energy ones hurt. Skewness falls with truncation on A2I ($3.92 \to 3.59$ on Flickr-5k, $4.42 \to 4.11$ on AVE) but not on I2A ($2.92 \to 2.97$, $4.98 \to 5.10$), consistent with the mAP gain being confined to A2I (Table~\ref{tab:ablation}). Because $k = 128$ is chosen on the evaluation sets, these gains may be optimistic.
+
+\subsection{Ablation Study}
+\label{sec:ablation}
+
+\begin{table}[H]
+\centering
+\caption{Ablation (\%, $\uparrow$). C: centering. xcov: top-$k$ ($k = 128$) cross-covariance pairs; blank xcov: full $512$-d Procrustes. Differences in the text are computed before rounding.}
+\label{tab:ablation}
+\vspace{-4pt}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}cc@{\hspace{10pt}}*{12}{r}@{}}
+\toprule
+\multirow{2}{*}{C} & \multirow{2}{*}{xcov} & \multicolumn{3}{c}{Flickr-5k A2I} & \multicolumn{3}{c}{Flickr-5k I2A} & \multicolumn{3}{c}{AVE A2I} & \multicolumn{3}{c}{AVE I2A} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}\cmidrule(l){12-14}
+ & & R@1 & R@5 & mAP & R@1 & R@5 & mAP & R@1 & R@5 & mAP & R@1 & R@5 & mAP \\
+\midrule
+ & & 0.44 & 2.04 & 2.06 & 0.60 & 2.64 & 2.41 & 0.63 & 2.34 & 2.51 & 0.63 & 2.61 & 2.41 \\
+ & \checkmark & 0.44 & 2.24 & 2.24 & 0.58 & 2.74 & 2.43 & 0.90 & 2.81 & 2.95 & 0.76 & 2.76 & 2.52 \\
+\checkmark & & 0.80 & 3.44 & 3.12 & 0.98 & \textbf{4.10} & 3.60 & 0.63 & 3.56 & 3.08 & 1.00 & 3.83 & 3.43 \\
+\checkmark & \checkmark & \textbf{0.94} & \textbf{3.96} & \textbf{3.45} & \textbf{1.22} & 4.02 & \textbf{3.76} & \textbf{1.03} & \textbf{3.83} & \textbf{3.54} & \textbf{1.07} & \textbf{4.08} & \textbf{3.55} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{-8pt}
+\end{table}
+
+Table~\ref{tab:ablation} switches centering and the xcov-$k$ projection on and off; the first row is Naive OP. Removing centering from the full model lowers mAP on all four tracks, by $1.21$/$1.33$\,pp (A2I/I2A) on Flickr-5k and $0.59$/$1.04$\,pp on AVE ($p < 10^{-3}$). Removing the xcov-$k$ projection lowers mAP by $0.32$/$0.16$\,pp on Flickr-5k and $0.45$/$0.12$\,pp on AVE; after Holm correction over the four tracks, only the two A2I drops are significant ($p_{\text{adj}} = 0.005$, $0.002$). Without centering, the xcov-$k$ projection changes A2I mAP relative to Naive OP by $+0.18$ and $+0.44$\,pp (not tested). Centering thus carries most of the gain, and the xcov-$k$ projection adds a smaller improvement for A2I only.
+
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+I presented a method that retrieves images from audio (A2I) and audio from images (I2A) without paired audio--image data or training. Frozen CLAP and CLIP embeddings are centered per modality and aligned by xcov-$k$, a rank-$k$ projection from the cross-covariance of text-anchor embeddings. Over an uncentered Procrustes map, this raises mAP by $1.03$--$1.39$\,pp on all four tracks of Flickr-5k and AVE. Centering carries most of the gain and reduces hubness, and about $100$ unlabeled samples suffice to estimate the centroids; the projection adds a smaller gain for A2I only. The method exceeds Wav2CLIP and AudioCLIP on A2I, but C-MCR, a trained model, is better on every metric. Its limitations are that $k$ was chosen on the evaluation sets, the centroids were estimated only in-domain, and only one encoder pair was studied. Future work will select $k$ on held-out anchors, test calibration across domains, and extend the method to other encoder pairs.
+
+
+\bibliographystyle{splncs04}
+\bibliography{references_icisn}
+\end{document}

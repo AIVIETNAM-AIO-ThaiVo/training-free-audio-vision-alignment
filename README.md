@@ -1,6 +1,7 @@
 # Zero-Parameter, Training-Free Audio–Vision Alignment: Bridging CLAP and CLIP
 
-[![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(17%20pages)-B85435?style=flat-square)](report/audio_image_alignment_report.pdf)
+[![ICISN 2027 Paper](https://img.shields.io/badge/ICISN%202027-LNCS%20PDF%20(10%20pages)-1D5B9B?style=flat-square)](report/icisn2027/main.pdf)
+[![Paper PDF](https://img.shields.io/badge/Technical%20Report-PDF%20(17%20pages)-B85435?style=flat-square)](report/audio_image_alignment_report.pdf)
 [![Interactive Audio Demo](https://img.shields.io/badge/Interactive%20Demo-Listen%20%26%20Inspect-2E6F4E?style=flat-square)](https://aivietnam-aio-thaivo.github.io/training-free-audio-vision-alignment/)
 [![Models](https://img.shields.io/badge/Encoders-LAION--CLAP%20%2B%20CLIP%20ViT--B%2F32-1D5B9B?style=flat-square)](https://huggingface.co/laion/clap-htsat-unfused)
 
@@ -9,7 +10,9 @@
 
 Can independently trained audio and visual foundation models—specifically **LAION-CLAP** (`laion/clap-htsat-unfused`) and **OpenAI CLIP** (`openai/clip-vit-base-patch32`)—be bridged with **zero neural training** and **zero paired audio–image data**, using closed-form linear algebra alone?
 
-This repository accompanies the technical report ***Zero-Parameter, Training-Free Audio–Vision Alignment: Linear-Algebraic Stitching and Modality-Gap Geometry Between CLAP and CLIP*** ([PDF](report/audio_image_alignment_report.pdf)).
+This repository accompanies:
+- **Conference Paper (ICISN 2027, Springer LNCS, 10 pages):** ***Audio–Image Retrieval Without Pairs: Training-Free CLAP–CLIP Alignment from Text Anchors*** ([PDF](report/icisn2027/main.pdf) | [LaTeX source](report/icisn2027/main.tex) | reproduce via `py -m src.compute_icisn_xcov_paper`, `py scripts/build_icisn_figures.py`, `py scripts/build_icisn_qualitative.py`).
+- **Extended Technical Report (17 pages):** ***Zero-Parameter, Training-Free Audio–Vision Alignment: Linear-Algebraic Stitching and Modality-Gap Geometry Between CLAP and CLIP*** ([PDF](report/audio_image_alignment_report.pdf)).
 
 ![Two-Phase Zero-Shot Alignment Pipeline](report/figures/fig_pipeline.png)
 
@@ -52,7 +55,7 @@ This repository accompanies the technical report ***Zero-Parameter, Training-Fre
 
 Audition all 10 extracted Flickr-SoundNet real `.mp3` audio queries and inspect their Top-4 retrieved images interactively:
 - **Live GitHub Pages Demo:** https://aivietnam-aio-thaivo.github.io/training-free-audio-vision-alignment/
-- **Offline Self-Contained HTML:** [`docs/index.html`](docs/index.html) (or [`report/qualitative_audio_image_demo.html`](report/qualitative_audio_image_demo.html))
+- **Offline Self-Contained HTML:** [`docs/index.html`](docs/index.html)
 
 *(Note: The qualitative showcase displays curated top-scoring Rank-1 success cases across diverse acoustic categories out of 53 Rank-1 hits / 5,000 queries.)*
 

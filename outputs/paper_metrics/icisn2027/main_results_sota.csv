@@ -1,0 +1,12 @@
+method,params,train_data,copied,flk_a2i_r1,flk_a2i_r5,flk_a2i_map,flk_i2a_r1,flk_i2a_r5,flk_i2a_map,ave_a2i_r1,ave_a2i_r5,ave_a2i_map,ave_i2a_r1,ave_i2a_r5,ave_i2a_map
+Random Baseline,0,None,True,0.02,0.1,,0.02,0.1,,0.02,0.12,,0.02,0.12,
+Wav2CLIP,11.7M,VGGSound (200k AV),True,0.78,2.56,,0.9,2.86,,1.15,4.0,,1.48,5.05,
+AudioCLIP,134.1M,AudioSet (2M AV),True,1.38,4.26,,1.36,4.72,,1.35,4.65,,1.43,4.77,
+C-MCR,2.1M,Captions (Contrastive),True,1.98,6.66,,2.76,8.46,,1.8,5.83,,2.26,7.21,
+"Naive OP (Uncentered, 512-d, Cosine)",0 (closed-form),10.2k Text Phrases,False,0.44,2.04,2.06,0.6,2.64,2.41,0.63,2.34,2.51,0.63,2.61,2.41
+"OP (Mod. Zero, 512-d, Cosine)",0 (closed-form),10.2k Text Phrases,False,0.8,3.44,3.12,0.98,4.1,3.6,0.63,3.56,3.08,1.0,3.83,3.43
+"OP (Mod. Zero, PCA-192, Cosine)",0 (closed-form),10.2k Text Phrases,False,0.74,3.7,3.2,1.02,3.98,3.62,0.73,4.0,3.27,0.98,3.88,3.47
+"OP (Mod. Zero, PCA-128, CSLS)",0 (closed-form),10.2k Text Phrases,False,0.96,4.5,3.64,0.92,3.92,3.42,0.71,4.2,3.42,0.93,4.54,3.77
+"OP (Mod. Zero, PCA-192, CSLS)",0 (closed-form),10.2k Text Phrases,False,0.96,4.54,3.67,0.88,4.2,3.56,0.93,4.25,3.71,1.07,4.74,4.01
+"OP (Mod. Zero, 512-d, CSLS)",0 (closed-form),10.2k Text Phrases,False,1.0,4.42,3.69,0.98,4.28,3.6,0.83,4.0,3.58,1.37,4.71,4.11
+Ours (Directional OP + Mod. Zero + CSLS),0 (closed-form),10.2k Text Phrases,False,0.96,4.54,3.67,0.98,4.28,3.6,0.93,4.25,3.71,1.37,4.71,4.11

@@ -40,3 +40,15 @@ Thumbs.db
 
 # Local AI Lab Swarm state
 .swarm/
+
+# Local archives, personal/internal docs, and manuscript scratch/backup files
+_archive/
+SDF Proposal/
+scripts/fill_sdf_proposal.py
+report/Format guildline/
+report/icisn2027/AGENT_NOTES.md
+report/icisn2027/*_backup.tex
+report/icisn2027/*_anchorsel.tex
+report/icisn2027/test_*
+report/icisn2027/pdf_preview/
+

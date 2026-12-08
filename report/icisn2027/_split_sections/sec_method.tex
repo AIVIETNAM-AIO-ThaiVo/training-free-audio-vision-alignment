@@ -1,0 +1,42 @@
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Overview}
+I retrieve images from audio (A2I) and audio from images (I2A) without paired audio--image data or training. I center each modality with means estimated from unlabeled samples, and I align frozen CLAP and CLIP embeddings with a rank-$k$ projection obtained from the SVD of their text-anchor cross-covariance, which I call xcov-$k$ (Fig.~\ref{fig:pipeline}).
+
+\subsection{Problem Definition and Notation}
+Bold lowercase denotes row vectors and bold uppercase denotes matrices. The CLAP audio and text encoders $f_a, g_a$ and the CLIP image and text encoders $f_v, g_v$ are frozen and output $\ell_2$-normalized vectors in $\mathbb{R}^d$ with $d = 512$. Let $\mathcal{T} = \{t_1, \dots, t_N\}$ be $N = 10{,}192$ text anchors. At inference, an audio embedding $\mathbf{a} = f_a(\cdot)$ and an image embedding $\mathbf{v} = f_v(\cdot)$ are compared by a score $s(\mathbf{a}, \mathbf{v})$ that should rank the paired item first, and an unpaired, unlabeled buffer of $N_{\text{cal}}$ samples per modality is available.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_icisn_pipeline.pdf}
+\caption{Pipeline: centering + xcov-$k$. \emph{Fit time} (top, once) uses only text anchors. \emph{Inference time} (bottom) uses unlabeled buffer centroids, queries, and gallery. Gray: frozen encoders; orange: fitted projections. A2I is shown; I2A swaps query and gallery.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Anchor Encoding}
+Both text encoders embed each anchor into $\mathbf{X} = [g_a(t_i)]_{i=1}^{N}$ and $\mathbf{Y} = [g_v(t_i)]_{i=1}^{N}$, both in $\mathbb{R}^{N \times d}$. Row $i$ of both matrices describes the same phrase, which gives the correspondence between the two spaces that audio and images lack. The map is fitted on text but applied to audio and images, which assumes the relation carries over (Sec.~\ref{sec:main_results}).
+
+\subsection{Modality-Mean Centering}
+Both encoders place each modality in a narrow cone, which offsets the audio and image clouds~\cite{liang2022mind}; I subtract means to remove the offset. At fit time, the anchor means are
+\begin{equation}
+\boldsymbol{\mu}_X = \tfrac{1}{N}\mathbf{1}^\top \mathbf{X}, \quad \boldsymbol{\mu}_Y = \tfrac{1}{N}\mathbf{1}^\top \mathbf{Y}, \quad \mathbf{X}_c = \mathbf{X} - \mathbf{1}\boldsymbol{\mu}_X, \quad \mathbf{Y}_c = \mathbf{Y} - \mathbf{1}\boldsymbol{\mu}_Y,
+\label{eq:center_fit}
+\end{equation}
+with $\mathbf{1} \in \mathbb{R}^{N}$ the all-ones vector. At inference, the centroids $\boldsymbol{\mu}_a, \boldsymbol{\mu}_v \in \mathbb{R}^{d}$ are the means of $f_a$ and $f_v$ over the $N_{\text{cal}}$ buffer samples of each modality, and queries and gallery items are centered with them. Audio and image offsets can only be estimated from unlabeled samples of each modality, so the method needs such samples.
+
+\subsection{Cross-Covariance Alignment and Rank-$k$ Truncation}
+The alignment is the SVD of the centered cross-covariance,
+\begin{equation}
+\mathbf{X}_c^\top \mathbf{Y}_c = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top, \qquad \mathbf{U}, \mathbf{V} \in \mathbb{R}^{d \times d},
+\label{eq:svd}
+\end{equation}
+whose singular vectors pair CLAP and CLIP text directions that co-vary across anchors. The Orthogonal Procrustes map is $\mathbf{W} = \mathbf{U}\mathbf{V}^\top$~\cite{schonemann1966generalized}. Keeping the first $k$ columns, $\mathbf{U}_k, \mathbf{V}_k \in \mathbb{R}^{d \times k}$, gives the rank-$k$ truncation known as PLS-SVD~\cite{wegelin2000survey,tucker1958interbattery}; $k$ is set in Sec.~\ref{sec:exp_setting}. Truncation drops the directions along which the two text spaces share the least variation; Sec.~\ref{sec:analysis} tests whether removing them helps retrieval. Because $\mathbf{U}$ and $\mathbf{V}$ are orthogonal, for $k = d$ and any $\mathbf{x}, \mathbf{y} \in \mathbb{R}^d$ it holds that $(\mathbf{x}\mathbf{U})(\mathbf{y}\mathbf{V})^\top = \mathbf{x}\mathbf{W}\mathbf{y}^\top$ and $\|\mathbf{x}\mathbf{U}\| = \|\mathbf{x}\mathbf{W}\| = \|\mathbf{x}\|$, so the cosine of $\mathbf{x}\mathbf{U}$ and $\mathbf{y}\mathbf{V}$ equals that of $\mathbf{x}\mathbf{W}$ and $\mathbf{y}$, which reproduces the full Procrustes scores.
+
+\subsection{Retrieval Scoring}
+Retrieval uses the cosine of the centered, projected embeddings,
+\begin{equation}
+s(\mathbf{a}, \mathbf{v}) = \cos\!\big((\mathbf{a} - \boldsymbol{\mu}_a)\mathbf{U}_k,\; (\mathbf{v} - \boldsymbol{\mu}_v)\mathbf{V}_k\big).
+\label{eq:score}
+\end{equation}
+I apply no $\ell_2$ normalization after centering, for anchors or for queries; the cosine normalizes after the projection. A2I ranks gallery images by $s(\mathbf{a}, \cdot)$ for an audio query, and I2A ranks gallery audio by $s(\cdot, \mathbf{v})$ for an image query, with the same $k$, $\mathbf{U}_k$, and $\mathbf{V}_k$ in both directions. Fitting needs one $d \times d$ SVD, and inference one centering and one projection per embedding.

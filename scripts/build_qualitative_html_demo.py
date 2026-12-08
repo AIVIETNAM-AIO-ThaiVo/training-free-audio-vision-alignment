@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MEDIA_DIR = ROOT / "outputs" / "qualitative_media"
 IMG_DIR = MEDIA_DIR / "images"
 AUD_DIR = MEDIA_DIR / "audio"
-OUT_HTML = ROOT / "report" / "qualitative_audio_image_demo.html"
+OUT_HTML = ROOT / "docs" / "index.html"
 
 FEATURED_IDS = {"3997471425", "3768890249", "11251040813", "12754322005", "14454409288"}
 
