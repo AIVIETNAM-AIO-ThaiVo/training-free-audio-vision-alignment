@@ -1,17 +1,3 @@
-# Local caches, Kaggle KRun artifacts & portable compilers
-.krun/
-.tools/
-pdf_preview/
-report/pdf_preview/
-
-# Large binary embedding caches & raw downloaded media (reproducible via Kaggle/scripts)
-outputs/embeddings/
-outputs/qualitative_media/
-*.npz
-*.npy
-*.pt
-*.pth
-
 # Python & Jupyter
 __pycache__/
 *.py[cod]
@@ -19,6 +5,12 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 venv/
+
+# Large binary embedding caches & media
+*.npz
+*.npy
+*.pt
+*.pth
 
 # LaTeX build intermediates
 *.aux
@@ -33,22 +25,33 @@ venv/
 *.lof
 *.lot
 
-# Temporary preview / QA files
+# OS / temporary artifacts
 *_tmp_*
 .DS_Store
 Thumbs.db
 
-# Local AI Lab Swarm state
+# Local workspace, internal agent tooling, experiments, demos & unpublished drafts
+.krun/
+.krunignore
 .swarm/
-
-# Local archives, personal/internal docs, and manuscript scratch/backup files
+.tools/
 _archive/
+_shared/
+_tools/
+AGENTS.md
+CONTEXT.md
+docs/
+literature/
+outputs/
+pdf_preview/
+report/
 SDF Proposal/
-scripts/fill_sdf_proposal.py
-report/Format guildline/
-report/icisn2027/AGENT_NOTES.md
-report/icisn2027/*_backup.tex
-report/icisn2027/*_anchorsel.tex
-report/icisn2027/test_*
-report/icisn2027/pdf_preview/
+src/
 
+# Legacy scripts & anchor corpora kept locally only
+data/CONTEXT.md
+data/anchor_sentences.csv
+data/anchor_sentences_basic.csv
+scripts/*
+!scripts/reproduce_tables.py
+!scripts/plot_analysis.py
